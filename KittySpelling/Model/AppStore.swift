@@ -1,0 +1,106 @@
+import Foundation
+import Observation
+
+/// Loads and saves `SaveData` to
+/// ~/Library/Application Support/KittySpelling/progress.json
+@Observable
+final class AppStore {
+    private(set) var data: SaveData
+    @ObservationIgnored private let fileURL: URL
+
+    static var defaultFileURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("KittySpelling", isDirectory: true)
+            .appendingPathComponent("progress.json")
+    }
+
+    init(fileURL: URL = AppStore.defaultFileURL) {
+        self.fileURL = fileURL
+        if let raw = try? Data(contentsOf: fileURL) {
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            if let loaded = try? decoder.decode(SaveData.self, from: raw) {
+                data = loaded
+                return
+            }
+            // Keep a copy of an unreadable file rather than overwrite it.
+            let backup = fileURL.deletingPathExtension().appendingPathExtension("unreadable.json")
+            try? FileManager.default.copyItem(at: fileURL, to: backup)
+        }
+        data = SaveData()
+    }
+
+    func save() {
+        do {
+            try FileManager.default.createDirectory(
+                at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            try encoder.encode(data).write(to: fileURL, options: .atomic)
+        } catch {
+            NSLog("KittySpelling: could not save progress: \(error)")
+        }
+    }
+
+    // MARK: - Words
+
+    /// Makes sure every word of a new lesson is in the history.
+    func addToHistory(_ words: [String]) {
+        for word in words where index(of: word) == nil {
+            data.words.append(WordRecord(text: word))
+        }
+        data.lastLessonWords = words
+        save()
+    }
+
+    /// Picks review words from earlier lessons. Words missed more often,
+    /// and words not seen for a while, are more likely to be picked.
+    func pickReviewWords(count: Int, excluding current: [String]) -> [String] {
+        let excluded = Set(current.map(WordRecord.key(for:)))
+        let candidates = data.words.filter { !excluded.contains($0.id) }
+        guard !candidates.isEmpty else { return [] }
+
+        let now = Date()
+        var pool = candidates.map { record -> (String, Double) in
+            let days = record.lastPracticed.map { now.timeIntervalSince($0) / 86_400 } ?? 30
+            let weight = 1.0 + Double(record.timesMissed) * 2.0 + min(days, 30) / 5.0
+            return (record.text, weight)
+        }
+
+        var picked: [String] = []
+        while picked.count < count, !pool.isEmpty {
+            let total = pool.reduce(0) { $0 + $1.1 }
+            var roll = Double.random(in: 0..<total)
+            var chosen = pool.count - 1
+            for (i, item) in pool.enumerated() {
+                roll -= item.1
+                if roll < 0 { chosen = i; break }
+            }
+            picked.append(pool[chosen].0)
+            pool.remove(at: chosen)
+        }
+        return picked
+    }
+
+    /// Records one answer. Returns nothing; the total counter only grows.
+    func record(word: String, correct: Bool) {
+        if let i = index(of: word) {
+            data.words[i].timesAsked += 1
+            data.words[i].lastPracticed = Date()
+            if correct { data.words[i].timesCorrect += 1 } else { data.words[i].timesMissed += 1 }
+        }
+        if correct { data.totalCorrect += 1 }
+        save()
+    }
+
+    func finishLesson() {
+        data.lessonsCompleted += 1
+        save()
+    }
+
+    private func index(of word: String) -> Int? {
+        let key = WordRecord.key(for: word)
+        return data.words.firstIndex { $0.id == key }
+    }
+}
