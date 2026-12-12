@@ -12,7 +12,7 @@ enum Meow {
         u.voice = voice
         u.pitchMultiplier = 2.0
         u.rate = AVSpeechUtteranceDefaultSpeechRate * 1.1
-        u.volume = 0.7
+        u.volume = 0.5
         synth.speak(u)
     }
 }

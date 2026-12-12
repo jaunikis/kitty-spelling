@@ -7,14 +7,15 @@ enum Sounds {
     static func lessonDone() { play("Hero") }
     static func pop() { play("Pop") }
 
-    // Cat room
-    static func rewardDrop() { play("Bottle", volume: 0.6) }
-    static func land() { play("Pop", volume: 0.7) }
-    static func nom() { play("Tink", volume: 0.35) }
-    static func swat() { play("Morse", volume: 0.3) }
-    static func scratch() { play("Tink", volume: 0.2) }
-    static func purr() { play("Purr", volume: 0.8) }
-    static func happy() { play("Purr", volume: 0.6) }
+    // Cat room (all at 70% of their normal loudness)
+    private static let cat: Float = 0.7
+    static func rewardDrop() { play("Bottle", volume: 0.6 * cat) }
+    static func land() { play("Pop", volume: 0.7 * cat) }
+    static func nom() { play("Tink", volume: 0.35 * cat) }
+    static func swat() { play("Morse", volume: 0.3 * cat) }
+    static func scratch() { play("Tink", volume: 0.2 * cat) }
+    static func purr() { play("Purr", volume: 0.8 * cat) }
+    static func happy() { play("Purr", volume: 0.6 * cat) }
 
     private static func play(_ name: String, volume: Float = 1) {
         guard Prefs.defaults.bool(forKey: Prefs.soundEffects) else { return }

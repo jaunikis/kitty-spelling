@@ -40,6 +40,18 @@ struct ContentView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .topLeading) {
+                // Settings, reachable from every screen.
+                SettingsLink {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 24))
+                        .padding(18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.ink.opacity(0.35))
+                .help("Settings (⌘,)")
+            }
 
             sidePanel
         }
