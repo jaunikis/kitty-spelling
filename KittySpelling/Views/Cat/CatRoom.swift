@@ -52,6 +52,8 @@ final class CatRoom {
     private(set) var poseStart: Double = 0
     private(set) var jump: Double = 0
 
+    private(set) var level: Int
+    private(set) var palette: CatPalette
     private(set) var items: [Item] = []
     private(set) var particles: [Particle] = []
     private(set) var time: Double = 0
@@ -66,7 +68,9 @@ final class CatRoom {
         (0.15, 0.08), (0.85, 0.10), (0.50, 0.04), (0.32, 0.18), (0.70, 0.22), (0.08, 0.40), (0.92, 0.45),
     ]
 
-    init(ownedItemIDs: [String]) {
+    init(ownedItemIDs: [String], level: Int) {
+        self.level = level
+        self.palette = .forLevel(level)
         var furnitureCount = 0
         for (i, id) in ownedItemIDs.enumerated() {
             guard let reward = RewardItem.byID(id) else { continue }
@@ -81,6 +85,38 @@ final class CatRoom {
                 items.append(Item(reward: reward, x: fx, z: fz))
             }
         }
+    }
+
+    // MARK: - Level up
+
+    /// The jar is full: everything in the room sparkles away, the cat gets
+    /// a new coat and does a big happy dance.
+    func levelUp(to newLevel: Int) {
+        finishCurrent(interrupted: true)
+        for i in items.indices {
+            items[i].fading = true
+            let p = point(x: items[i].x, z: items[i].z)
+            for _ in 0..<3 {
+                particles.append(Particle(text: "✨", x: p.x + .random(in: -25...25), y: p.y - .random(in: 10...60),
+                                          vx: .random(in: -30...30), vy: .random(in: -80 ... -30),
+                                          life: 1.2, size: .random(in: 14...22)))
+            }
+        }
+        level = newLevel
+        palette = .forLevel(newLevel)
+        // Confetti from the ceiling
+        for _ in 0..<40 {
+            particles.append(Particle(text: ["🎉", "⭐️", "🎊", "✨", "💖"].randomElement()!,
+                                      x: .random(in: 0...roomSize.width), y: .random(in: -40...0),
+                                      vx: .random(in: -30...30), vy: .random(in: 90...190),
+                                      life: .random(in: 2.5...4), size: .random(in: 16...26)))
+        }
+        catX = 0.5
+        catZ = 0.7
+        setPose(.happy)
+        activity = .doing(item: nil, pose: .happy, until: time + 2.5)
+        Sounds.lessonDone()
+        Meow.say("Meow meow meow!")
     }
 
     // MARK: - Rewards

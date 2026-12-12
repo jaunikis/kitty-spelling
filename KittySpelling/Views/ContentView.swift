@@ -24,7 +24,11 @@ struct ContentView: View {
                                   onStart: startLesson)
                 case .quiz(let engine):
                     QuizView(engine: engine,
-                             onCorrect: { _ in reward = RewardEvent(item: store.grantReward()) },
+                             onCorrect: { _ in
+                                 let filledJar = store.data.totalCorrect % AppStore.jarSize == 0
+                                 reward = RewardEvent(item: store.grantReward(),
+                                                      levelUp: filledJar ? store.catLevel : nil)
+                             },
                              onFinish: { finished in
                                  store.finishLesson()
                                  withAnimation { phase = .done(finished) }
@@ -63,7 +67,8 @@ struct ContentView: View {
     private var sidePanel: some View {
         CatPanelView(reward: reward,
                      totalCorrect: store.data.totalCorrect,
-                     ownedItemIDs: store.data.ownedItems)
+                     ownedItemIDs: store.data.ownedItems,
+                     level: store.catLevel)
             .frame(width: 420)
             .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }

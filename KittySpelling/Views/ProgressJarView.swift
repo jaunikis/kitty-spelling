@@ -5,7 +5,7 @@ import SwiftUI
 /// one starts.
 struct ProgressJarView: View {
     var total: Int
-    static let jarSize = 50
+    static let jarSize = AppStore.jarSize
 
     @State private var bump = false
 

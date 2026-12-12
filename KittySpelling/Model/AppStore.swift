@@ -6,6 +6,12 @@ import Observation
 @Observable
 final class AppStore {
     private(set) var data: SaveData
+
+    /// Correct words needed to fill the star jar (and level up the cat).
+    static let jarSize = 50
+
+    /// The cat's level: 1 at the start, +1 for every full jar.
+    var catLevel: Int { data.totalCorrect / Self.jarSize + 1 }
     @ObservationIgnored private let fileURL: URL
 
     static var defaultFileURL: URL {
@@ -54,27 +60,22 @@ final class AppStore {
         save()
     }
 
-    /// Picks review words from earlier lessons. Tricky words (ones the child
-    /// has spelled wrong before) come first; the more often missed, the more
-    /// likely. Only if there are not enough tricky words are others used.
+    /// Picks review words from earlier lessons: one tricky word (spelled
+    /// wrong before; more misses = more likely), the rest picked at random
+    /// from all earlier words. With no tricky words, all are random.
     func pickReviewWords(count: Int, excluding current: [String]) -> [String] {
+        guard count > 0 else { return [] }
         let excluded = Set(current.map(WordRecord.key(for:)))
         let candidates = data.words.filter { !excluded.contains($0.id) }
         let tricky = candidates.filter { $0.timesMissed > 0 }
-        let others = candidates.filter { $0.timesMissed == 0 }
 
-        var picked = weightedPick(from: tricky, count: count) { record in
+        var picked = weightedPick(from: tricky, count: 1) { record in
             // Words spelled right many times since are less tricky now.
             let recovered = max(0, record.timesCorrect - record.timesMissed)
             return Double(record.timesMissed) * 3 / Double(1 + recovered)
         }
-        if picked.count < count {
-            let now = Date()
-            picked += weightedPick(from: others, count: count - picked.count) { record in
-                let days = record.lastPracticed.map { now.timeIntervalSince($0) / 86_400 } ?? 30
-                return 1 + min(days, 30) / 5
-            }
-        }
+        let rest = candidates.filter { !picked.contains($0.text) }.shuffled()
+        picked += rest.prefix(count - picked.count).map(\.text)
         return picked
     }
 
@@ -103,7 +104,13 @@ final class AppStore {
             data.words[i].lastPracticed = Date()
             if correct { data.words[i].timesCorrect += 1 } else { data.words[i].timesMissed += 1 }
         }
-        if correct { data.totalCorrect += 1 }
+        if correct {
+            data.totalCorrect += 1
+            if data.totalCorrect % Self.jarSize == 0 {
+                // Jar full: the cat levels up and starts with an empty room.
+                data.ownedItems = []
+            }
+        }
         save()
     }
 

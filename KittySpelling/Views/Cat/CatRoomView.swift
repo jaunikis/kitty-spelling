@@ -212,6 +212,7 @@ private struct RoomPainter {
         var c = ctx
         c.translateBy(x: base.x, y: base.y - room.jump)
         c.scaleBy(x: room.facingRight ? s : -s, y: s)
-        CatPainter(pose: room.pose, t: room.time - room.poseStart, time: room.time).paint(&c)
+        CatPainter(pose: room.pose, t: room.time - room.poseStart, time: room.time,
+                   palette: room.palette).paint(&c)
     }
 }

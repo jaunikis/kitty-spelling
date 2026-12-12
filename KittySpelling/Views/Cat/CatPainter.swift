@@ -9,9 +9,11 @@ struct CatPainter {
     /// Seconds since the app started (for blinking and the tail).
     var time: Double
 
-    private let fur = Color(red: 1.00, green: 0.70, blue: 0.38)
-    private let furDark = Color(red: 0.93, green: 0.52, blue: 0.22)
-    private let cream = Color(red: 1.00, green: 0.94, blue: 0.84)
+    var palette: CatPalette = .forLevel(1)
+
+    private var fur: Color { palette.fur }
+    private var furDark: Color { palette.furDark }
+    private var cream: Color { palette.cream }
     private let pink = Color(red: 1.00, green: 0.62, blue: 0.70)
     private let ink = Color(red: 0.22, green: 0.16, blue: 0.20)
 
@@ -191,7 +193,7 @@ struct CatPainter {
                 p.move(to: CGPoint(x: side * 18, y: 13)); p.addLine(to: CGPoint(x: side * 46, y: 15))
             }
         }
-        h.stroke(whisk, with: .color(ink.opacity(0.45)), lineWidth: 1.2)
+        h.stroke(whisk, with: .color(palette.whisker.opacity(0.5)), lineWidth: 1.2)
     }
 
     private func drawEyes(_ h: inout GraphicsContext, sleeping: Bool) {
@@ -202,16 +204,21 @@ struct CatPainter {
                 h.stroke(Path { p in
                     p.move(to: CGPoint(x: x - 7, y: -6))
                     p.addQuadCurve(to: CGPoint(x: x + 7, y: -6), control: CGPoint(x: x, y: 0))
-                }, with: .color(ink), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                }, with: .color(palette.whisker), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
             } else if closedHappy {
                 h.stroke(Path { p in
                     p.move(to: CGPoint(x: x - 7, y: -3))
                     p.addQuadCurve(to: CGPoint(x: x + 7, y: -3), control: CGPoint(x: x, y: -12))
-                }, with: .color(ink), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
+                }, with: .color(palette.whisker), style: StrokeStyle(lineWidth: 2.8, lineCap: .round))
             } else {
                 let height = 18 * (1 - blink) + 2
                 h.fill(Path(ellipseIn: CGRect(x: x - 7, y: -6 - height / 2, width: 14, height: height)),
-                       with: .color(ink))
+                       with: .color(palette.eye))
+                if height > 8 {
+                    // pupil
+                    h.fill(Path(ellipseIn: CGRect(x: x - 3.5, y: -6 - height / 2 + 3, width: 7, height: height - 6)),
+                           with: .color(ink))
+                }
                 if blink < 0.5 {
                     h.fill(Path(ellipseIn: CGRect(x: x - 1, y: -12, width: 5, height: 5)), with: .color(.white))
                     h.fill(Path(ellipseIn: CGRect(x: x - 4, y: -3, width: 2.5, height: 2.5)), with: .color(.white))

@@ -8,7 +8,7 @@ A friendly Mac app for kids (10–12) to practise English spelling, with a pet c
 3. Type the word and press Enter.
    - Right: a happy sound, the word shown big and green. It won't be asked again.
    - Wrong: a different sound and the correct spelling. The word comes back at the end until it is spelled right.
-4. Two words from earlier lessons are quietly added at the end for review.
+4. Review words are quietly added at the end: one tricky word (spelled wrong before) and the rest random earlier words.
 
 Every word ever used, and the total number of words spelled right, are saved in
 `~/Library/Application Support/KittySpelling/progress.json`. The star jar fills by one
@@ -18,7 +18,8 @@ for each correct word; every 50 a full jar goes on the shelf.
 Every correct word drops a reward into the cat's room: a treat (eaten), a toy, or
 furniture (cat house, scratch post, scratch pad, cushion, cat tree, box, cat grass).
 The cat runs over and eats, swats, chases, scratches or naps on it for 2–4 seconds.
-Toys and furniture stay in the room for good. Between rewards the cat wanders,
+Toys and furniture stay in the room until the star jar is full: then the cat levels up,
+the room is cleared for a fresh start and the cat gets a new coat colour (10 coats). Between rewards the cat wanders,
 grooms, naps and plays with its toys. Everything is drawn in code (SwiftUI Canvas).
 
 ## Settings (⌘,)
