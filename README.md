@@ -3,8 +3,8 @@
 A friendly Mac app for kids (10–12) to practise English spelling, with a pet cat that earns treats and toys.
 
 ## How a lesson works
-1. Type about 10 words, one at a time (Enter after each). Press **Start**.
-2. The Mac reads a word aloud and says it again every 3–6 seconds until it is answered.
+1. Type the words, one at a time (Enter after each). Misspelled words are refused, with suggestions. Press **Start**.
+2. The Mac reads a word aloud. **Say it again** repeats it. The typing box is always active.
 3. Type the word and press Enter.
    - Right: a happy sound, the word shown big and green. It won't be asked again.
    - Wrong: a different sound and the correct spelling. The word comes back at the end until it is spelled right.

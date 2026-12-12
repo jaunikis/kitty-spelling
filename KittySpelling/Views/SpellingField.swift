@@ -81,6 +81,29 @@ struct SpellingField: NSViewRepresentable {
 
 final class PlainTextView: NSTextView {
     var onSubmit: () -> Void = {}
+    private var keyMonitor: Any?
+
+    // Always ready for typing: the box takes the cursor as soon as it is
+    // shown, and any key pressed anywhere in the window goes into it.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if let monitor = keyMonitor {
+            NSEvent.removeMonitor(monitor)
+            keyMonitor = nil
+        }
+        guard let window else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.window != nil, self.isEditable else { return }
+            window.makeFirstResponder(self)
+        }
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, let window = self.window, event.window === window,
+                  self.isEditable, window.firstResponder !== self,
+                  !event.modifierFlags.contains(.command) else { return event }
+            window.makeFirstResponder(self)
+            return event
+        }
+    }
 
     override func insertNewline(_ sender: Any?) { onSubmit() }
     override func insertLineBreak(_ sender: Any?) { onSubmit() }

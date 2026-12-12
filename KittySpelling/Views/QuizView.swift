@@ -18,8 +18,6 @@ struct QuizView: View {
     @State private var typed = ""
     @State private var feedback: Feedback = .none
     @State private var focusToken = 0
-    @State private var lastTyping = Date.distantPast
-    @State private var repeatAfter = Double.random(in: 3...6)
     @State private var advanceTask: Task<Void, Never>?
     @State private var praise = "Great job!"
 
@@ -45,7 +43,6 @@ struct QuizView: View {
             advanceTask?.cancel()
             speaker.stop()
         }
-        .task { await repeatLoop() }
     }
 
     // MARK: - Pieces
@@ -94,12 +91,16 @@ struct QuizView: View {
             .buttonStyle(.plain)
             .help("Hear the word again")
 
+            Button(action: sayCurrent) {
+                Label("Say it again", systemImage: "arrow.counterclockwise")
+            }
+            .buttonStyle(BigButtonStyle(color: Theme.pink))
+
             Text("Listen and type the word")
                 .font(Theme.font(28, .semibold))
                 .foregroundStyle(Theme.ink.opacity(0.6))
 
-            SpellingField(text: $typed, fontSize: 64, focusToken: focusToken,
-                          onSubmit: submit, onType: { lastTyping = Date() })
+            SpellingField(text: $typed, fontSize: 64, focusToken: focusToken, onSubmit: submit)
                 .frame(height: 104)
                 .background(
                     RoundedRectangle(cornerRadius: 26, style: .continuous)
@@ -165,21 +166,6 @@ struct QuizView: View {
     private func sayCurrent() {
         guard feedback == .none, let word = engine.current else { return }
         speaker.say(word)
-        repeatAfter = Double.random(in: 3...6)
-    }
-
-    /// Says the word again every 3–6 seconds while the child hasn't answered,
-    /// but not while they are typing.
-    private func repeatLoop() async {
-        while !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(250))
-            guard feedback == .none, !speaker.isSpeaking else { continue }
-            let now = Date()
-            if now.timeIntervalSince(speaker.lastFinished) >= repeatAfter,
-               now.timeIntervalSince(lastTyping) >= 3 {
-                sayCurrent()
-            }
-        }
     }
 
     private func submit() {
@@ -206,7 +192,7 @@ struct QuizView: View {
             }
             Task {
                 try? await Task.sleep(for: .milliseconds(700))
-                speaker.say(word, slow: true)
+                if case .wrong = feedback { speaker.say(word, slow: true) }
             }
             scheduleAdvance(after: 6)
         }
@@ -230,7 +216,12 @@ struct QuizView: View {
             onFinish(engine)
         } else {
             focusToken += 1
-            sayCurrent()
+            // A short breather before the next word is read out.
+            speaker.stop()
+            advanceTask = Task {
+                try? await Task.sleep(for: .milliseconds(500))
+                if !Task.isCancelled { sayCurrent() }
+            }
         }
     }
 }

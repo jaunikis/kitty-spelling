@@ -9,8 +9,7 @@ struct WordEntryView: View {
     @State private var typed = ""
     @State private var focusToken = 0
     @State private var message: String?
-
-    private let suggested = 10
+    @State private var suggestions: [String] = []
 
     var body: some View {
         Card {
@@ -33,15 +32,35 @@ struct WordEntryView: View {
 
                 if let message {
                     Text(message)
-                        .font(Theme.font(22, .semibold))
+                        .font(Theme.font(24, .bold))
                         .foregroundStyle(Theme.red)
+                        .multilineTextAlignment(.center)
+                }
+
+                if !suggestions.isEmpty {
+                    HStack(spacing: 12) {
+                        Text("Did you mean")
+                            .font(Theme.font(22, .semibold))
+                            .foregroundStyle(Theme.ink.opacity(0.6))
+                        ForEach(suggestions, id: \.self) { guess in
+                            Button(guess) { add(guess) }
+                                .buttonStyle(.plain)
+                                .font(Theme.font(26, .bold))
+                                .foregroundStyle(Theme.ink)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 6)
+                                .background(Capsule().fill(Theme.green.opacity(0.25)))
+                        }
+                    }
                 }
 
                 wordChips
 
-                Text(countText)
-                    .font(Theme.font(24, .semibold))
-                    .foregroundStyle(Theme.ink.opacity(0.6))
+                if !words.isEmpty {
+                    Text(countText)
+                        .font(Theme.font(24, .semibold))
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                }
 
                 HStack(spacing: 20) {
                     if words.isEmpty && !lastLessonWords.isEmpty {
@@ -62,12 +81,7 @@ struct WordEntryView: View {
     }
 
     private var countText: String {
-        switch words.count {
-        case 0: return "Add about \(suggested) words"
-        case 1: return "1 word"
-        case ..<suggested: return "\(words.count) words – try for \(suggested)"
-        default: return "\(words.count) words – ready when you are!"
-        }
+        words.count == 1 ? "1 word" : "\(words.count) words"
     }
 
     private var wordChips: some View {
@@ -108,6 +122,17 @@ struct WordEntryView: View {
             message = "Only letters, please"
             return
         }
+        guard EnglishDictionary.isCorrect(word) else {
+            message = "Hmm, “\(word)” isn't spelled right. Please fix it."
+            suggestions = EnglishDictionary.suggestions(for: word)
+            Sounds.wrong()
+            return
+        }
+        add(word)
+    }
+
+    private func add(_ word: String) {
+        suggestions = []
         if words.contains(where: { WordRecord.key(for: $0) == WordRecord.key(for: word) }) {
             message = "“\(word)” is already in the list"
             typed = ""
@@ -116,6 +141,7 @@ struct WordEntryView: View {
         message = nil
         words.append(word)
         typed = ""
+        focusToken += 1
         Sounds.pop()
     }
 }
