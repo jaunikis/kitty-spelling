@@ -9,26 +9,39 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var lastFinished = Date.distantPast
 
     @ObservationIgnored private let synth = AVSpeechSynthesizer()
-    @ObservationIgnored private let voice: AVSpeechSynthesisVoice?
     @ObservationIgnored private var currentUtterance: AVSpeechUtterance?
 
     override init() {
-        // Use an English voice even if the Mac's own language is not English.
-        // Prefer the best quality one that is installed.
-        let english = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") }
-        let preferred = english.filter { $0.language == "en-US" || $0.language == "en-GB" }
-        voice = (preferred.isEmpty ? english : preferred)
-            .max { $0.quality.rawValue < $1.quality.rawValue }
-            ?? AVSpeechSynthesisVoice(language: "en-US")
         super.init()
         synth.delegate = self
+    }
+
+    /// English voices installed on this Mac, best quality first.
+    static var englishVoices: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("en") }
+            .sorted {
+                if $0.quality.rawValue != $1.quality.rawValue { return $0.quality.rawValue > $1.quality.rawValue }
+                return $0.name < $1.name
+            }
+    }
+
+    /// The voice chosen in Settings, or the best US/UK English voice.
+    private var voice: AVSpeechSynthesisVoice? {
+        let chosen = Prefs.defaults.string(forKey: Prefs.voiceID) ?? ""
+        if !chosen.isEmpty, let v = AVSpeechSynthesisVoice(identifier: chosen) { return v }
+        let english = Self.englishVoices
+        return english.first { $0.language == "en-US" || $0.language == "en-GB" }
+            ?? english.first
+            ?? AVSpeechSynthesisVoice(language: "en-US")
     }
 
     func say(_ text: String, slow: Bool = false) {
         synth.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (slow ? 0.7 : 0.85)
+        let rate = Float(Prefs.defaults.double(forKey: Prefs.speechRate))
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * rate * (slow ? 0.82 : 1)
         utterance.preUtteranceDelay = 0.1
         currentUtterance = utterance
         isSpeaking = true

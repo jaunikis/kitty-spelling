@@ -126,6 +126,12 @@ final class AppStore {
         save()
     }
 
+    func deleteWord(_ word: String) {
+        let key = WordRecord.key(for: word)
+        data.words.removeAll { $0.id == key }
+        save()
+    }
+
     private func index(of word: String) -> Int? {
         let key = WordRecord.key(for: word)
         return data.words.firstIndex { $0.id == key }

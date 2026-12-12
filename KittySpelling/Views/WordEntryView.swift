@@ -75,6 +75,13 @@ struct WordEntryView: View {
                         .disabled(words.isEmpty)
                         .keyboardShortcut(.return, modifiers: .command)
                 }
+
+                SettingsLink {
+                    Label("Settings", systemImage: "gearshape")
+                        .font(Theme.font(16, .semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(Theme.ink.opacity(0.4))
             }
             .frame(maxWidth: .infinity)
         }

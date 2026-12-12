@@ -7,7 +7,7 @@ enum Meow {
     private static let voice: AVSpeechSynthesisVoice? = AVSpeechSynthesisVoice(language: "en-US")
 
     static func say(_ text: String = ["Meow!", "Mew!", "Mrrow!", "Meow meow!"].randomElement()!) {
-        guard !synth.isSpeaking else { return }
+        guard Prefs.defaults.bool(forKey: Prefs.catMeow), !synth.isSpeaking else { return }
         let u = AVSpeechUtterance(string: text)
         u.voice = voice
         u.pitchMultiplier = 2.0

@@ -59,7 +59,8 @@ struct ContentView: View {
     private func startLesson() {
         guard !lessonWords.isEmpty else { return }
         store.addToHistory(lessonWords)
-        let review = store.pickReviewWords(count: 2, excluding: lessonWords)
+        let reviewCount = Prefs.defaults.integer(forKey: Prefs.reviewWordCount)
+        let review = store.pickReviewWords(count: reviewCount, excluding: lessonWords)
         lessonID += 1
         withAnimation { phase = .quiz(QuizEngine(lessonWords: lessonWords, reviewWords: review)) }
     }

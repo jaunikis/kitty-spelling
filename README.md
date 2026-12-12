@@ -21,6 +21,11 @@ The cat runs over and eats, swats, chases, scratches or naps on it for 2–4 sec
 Toys and furniture stay in the room for good. Between rewards the cat wanders,
 grooms, naps and plays with its toys. Everything is drawn in code (SwiftUI Canvas).
 
+## Settings (⌘,)
+- **Voice:** pick any installed English voice and the speaking speed.
+- **Sounds & Cat:** sound effects on/off, the cat's meow on/off, how many review words (0–5).
+- **Words:** every saved word with how often it was asked, right and missed; remove words.
+
 ## Build and run
 Needs macOS 14 or newer and Xcode 16 or newer.
 
@@ -31,4 +36,5 @@ Needs macOS 14 or newer and Xcode 16 or newer.
 ## Roadmap
 - [x] Step 1: spelling game, speech, sounds, word history, total progress jar
 - [x] Step 2: animated cat, treats, toys, houses, scratch pads
-- [ ] Step 3: app icon, settings, moving to another Mac
+- [x] Step 3: app icon, settings
+- [ ] Later: moving to another Mac
