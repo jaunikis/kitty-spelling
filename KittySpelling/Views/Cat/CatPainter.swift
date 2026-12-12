@@ -34,7 +34,7 @@ struct CatPainter {
         drawHead(&g, sleeping: sleeping)
         drawFrontPaws(&g, sleeping: sleeping)
         if pose == .cuddle {
-            g.draw(Text("🧸").font(.system(size: 34)), at: CGPoint(x: 6, y: -30))
+            g.drawGlyph("🧸", size: 34, at: CGPoint(x: 6, y: -30))
         }
     }
 

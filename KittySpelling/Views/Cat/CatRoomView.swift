@@ -4,14 +4,49 @@ import SwiftUI
 struct CatRoomView: View {
     let room: CatRoom
 
+    /// Every emoji and little word the room can show. They are drawn once
+    /// as Canvas symbols and then reused every frame, which is far cheaper
+    /// than laying out text 30 times a second (matters on older Macs).
+    static let glyphs: [String] = {
+        var list = RewardItem.all.compactMap { item -> String? in
+            if case .emoji(let e) = item.look { return e }
+            return nil
+        }
+        list += ["✨", "❤️", "🎉", "⭐️", "🎊", "💖", "nom", "z", "♪", "•", "♥"]
+        return Array(Set(list)).sorted()
+    }()
+
+    /// Point size each symbol is rendered at; painters scale from this.
+    static let glyphSize: CGFloat = 64
+
     var body: some View {
-        TimelineView(.animation) { timeline in
+        // 30 frames a second is plenty for the cat and much lighter than 60.
+        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
             Canvas { context, size in
                 room.roomSize = size
                 room.step(to: timeline.date)
                 RoomPainter(room: room, size: size).paint(&context)
+            } symbols: {
+                ForEach(Self.glyphs, id: \.self) { g in
+                    Text(g)
+                        .font(.system(size: Self.glyphSize, weight: .heavy, design: .rounded))
+                        .foregroundStyle(g == "♥" ? Color.white : Color(red: 0.45, green: 0.35, blue: 0.7))
+                        .tag(g)
+                }
             }
         }
+    }
+}
+
+extension GraphicsContext {
+    /// Draws one of the room's pre-rendered glyphs at a given point size.
+    func drawGlyph(_ glyph: String, size: CGFloat, at point: CGPoint, anchor: UnitPoint = .center) {
+        guard let symbol = resolveSymbol(id: glyph) else { return }
+        var c = self
+        c.translateBy(x: point.x, y: point.y)
+        let k = size / CatRoomView.glyphSize
+        c.scaleBy(x: k, y: k)
+        c.draw(symbol, at: .zero, anchor: anchor)
     }
 }
 
@@ -40,9 +75,7 @@ private struct RoomPainter {
             let fade = max(0, 1 - p.age / p.life)
             var c = ctx
             c.opacity = fade
-            c.draw(Text(p.text).font(.system(size: p.size, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Color(red: 0.45, green: 0.35, blue: 0.7)),
-                   at: CGPoint(x: p.x, y: p.y))
+            c.drawGlyph(p.text, size: p.size, at: CGPoint(x: p.x, y: p.y))
         }
     }
 
@@ -132,7 +165,7 @@ private struct RoomPainter {
         switch item.reward.look {
         case .emoji(let e):
             let big = item.isFurniture ? 70.0 : 40.0
-            c.draw(Text(e).font(.system(size: big)), at: CGPoint(x: 0, y: 0), anchor: .bottom)
+            c.drawGlyph(e, size: big, at: .zero, anchor: .bottom)
         case .catHouse: drawHouse(&c)
         case .scratchPost: drawScratchPost(&c)
         case .scratchPad: drawScratchPad(&c)
@@ -152,8 +185,7 @@ private struct RoomPainter {
             p.addRect(CGRect(x: -20, y: -36, width: 40, height: 36))
             p.addEllipse(in: CGRect(x: -20, y: -56, width: 40, height: 40))
         }, with: .color(Color(red: 0.35, green: 0.22, blue: 0.35)))
-        c.draw(Text("♥").font(.system(size: 16, weight: .bold)).foregroundStyle(Color.white),
-               at: CGPoint(x: 0, y: -88))
+        c.drawGlyph("♥", size: 16, at: CGPoint(x: 0, y: -88))
     }
 
     private func drawScratchPost(_ c: inout GraphicsContext) {

@@ -14,20 +14,33 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
     override init() {
         super.init()
         synth.delegate = self
+        // Find the voices in the background so the first word isn't slow.
+        DispatchQueue.global(qos: .userInitiated).async { _ = Speaker.englishVoices }
     }
 
     /// English voices installed on this Mac, best quality first.
-    static var englishVoices: [AVSpeechSynthesisVoice] {
+    /// Looked up once: listing voices can be slow on some Macs.
+    static let englishVoices: [AVSpeechSynthesisVoice] = {
         AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix("en") }
             .sorted {
                 if $0.quality.rawValue != $1.quality.rawValue { return $0.quality.rawValue > $1.quality.rawValue }
                 return $0.name < $1.name
             }
-    }
+    }()
 
     /// The voice chosen in Settings, or the best US/UK English voice.
+    @ObservationIgnored private var cachedVoice: (id: String, voice: AVSpeechSynthesisVoice?)?
+
     private var voice: AVSpeechSynthesisVoice? {
+        let chosenID = Prefs.defaults.string(forKey: Prefs.voiceID) ?? ""
+        if let cached = cachedVoice, cached.id == chosenID { return cached.voice }
+        let v = findVoice()
+        cachedVoice = (chosenID, v)
+        return v
+    }
+
+    private func findVoice() -> AVSpeechSynthesisVoice? {
         let chosen = Prefs.defaults.string(forKey: Prefs.voiceID) ?? ""
         if !chosen.isEmpty, let v = AVSpeechSynthesisVoice(identifier: chosen) { return v }
         let english = Self.englishVoices
