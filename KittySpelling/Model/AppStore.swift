@@ -54,20 +54,33 @@ final class AppStore {
         save()
     }
 
-    /// Picks review words from earlier lessons. Words missed more often,
-    /// and words not seen for a while, are more likely to be picked.
+    /// Picks review words from earlier lessons. Tricky words (ones the child
+    /// has spelled wrong before) come first; the more often missed, the more
+    /// likely. Only if there are not enough tricky words are others used.
     func pickReviewWords(count: Int, excluding current: [String]) -> [String] {
         let excluded = Set(current.map(WordRecord.key(for:)))
         let candidates = data.words.filter { !excluded.contains($0.id) }
-        guard !candidates.isEmpty else { return [] }
+        let tricky = candidates.filter { $0.timesMissed > 0 }
+        let others = candidates.filter { $0.timesMissed == 0 }
 
-        let now = Date()
-        var pool = candidates.map { record -> (String, Double) in
-            let days = record.lastPracticed.map { now.timeIntervalSince($0) / 86_400 } ?? 30
-            let weight = 1.0 + Double(record.timesMissed) * 2.0 + min(days, 30) / 5.0
-            return (record.text, weight)
+        var picked = weightedPick(from: tricky, count: count) { record in
+            // Words spelled right many times since are less tricky now.
+            let recovered = max(0, record.timesCorrect - record.timesMissed)
+            return Double(record.timesMissed) * 3 / Double(1 + recovered)
         }
+        if picked.count < count {
+            let now = Date()
+            picked += weightedPick(from: others, count: count - picked.count) { record in
+                let days = record.lastPracticed.map { now.timeIntervalSince($0) / 86_400 } ?? 30
+                return 1 + min(days, 30) / 5
+            }
+        }
+        return picked
+    }
 
+    private func weightedPick(from records: [WordRecord], count: Int,
+                              weight: (WordRecord) -> Double) -> [String] {
+        var pool = records.map { ($0.text, max(0.01, weight($0))) }
         var picked: [String] = []
         while picked.count < count, !pool.isEmpty {
             let total = pool.reduce(0) { $0 + $1.1 }

@@ -117,6 +117,8 @@ final class CatRoom {
             return
         }
 
+        Sounds.rewardDrop()
+        Meow.say()
         var item = Item(reward: reward, x: target.0, z: target.1)
         item.height = 260
         items.append(item)
@@ -163,6 +165,7 @@ final class CatRoom {
                 if items[i].height <= 0 {
                     items[i].height = 0
                     if items[i].fallSpeed < -220 {
+                        if items[i].fallSpeed < -500 { Sounds.land() }   // first, hard landing
                         items[i].fallSpeed = -items[i].fallSpeed * 0.35   // bounce
                     } else {
                         items[i].fallSpeed = 0
@@ -237,8 +240,10 @@ final class CatRoom {
                 }
             }
             if Int(t * 1.5) != Int((t - dt) * 1.5) { floatText("nom", size: 16) }
+            if Int(t * 3) != Int((t - dt) * 3) { Sounds.nom() }
         case .bat:
             if let i = index { items[i].wobble = 1 }
+            if Int(t * 4) != Int((t - dt) * 4) { Sounds.swat() }
         case .chase:
             jump = abs(sin(t * 9)) * 22
             if let i = index {
@@ -253,10 +258,13 @@ final class CatRoom {
                 items[i].wobble = 1
                 catX = nx - (facingRight ? 0.1 : -0.1)
             }
+            if Int(t * 9 / .pi) != Int((t - dt) * 9 / .pi) { Sounds.swat() }
         case .cuddle, .sleep:
+            if t - dt <= 0.3 && t > 0.3 { Sounds.purr() }
             if Int(t * 1.2) != Int((t - dt) * 1.2) { floatText("z", size: 18) }
         case .scratch:
             if let i = index { items[i].wobble = 0.4 }
+            if Int(t * 7) != Int((t - dt) * 7) { Sounds.scratch() }
         case .sniff:
             if Int(t * 2) != Int((t - dt) * 2) { floatText("♪", size: 16) }
         case .happy:
@@ -290,6 +298,7 @@ final class CatRoom {
         }
         guard !interrupted else { return }
         hearts()
+        if pose != .sleep && pose != .cuddle { Sounds.happy() }
         if pose == .sleep || pose == .cuddle {
             setPose(.idle)
         } else {

@@ -46,9 +46,12 @@ struct CatPanelView: View {
         }
         .onChange(of: reward) { _, event in
             guard let event else { return }
-            room?.give(event.item)
-            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { banner = event }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+            // A short pause after the "correct!" sound before the reward arrives.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                room?.give(event.item)
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { banner = event }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.9) {
                 if banner?.id == event.id {
                     withAnimation(.easeOut(duration: 0.3)) { banner = nil }
                 }
