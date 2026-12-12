@@ -14,6 +14,13 @@ Every word ever used, and the total number of words spelled right, are saved in
 `~/Library/Application Support/KittySpelling/progress.json`. The star jar fills by one
 for each correct word; every 50 a full jar goes on the shelf.
 
+## The cat
+Every correct word drops a reward into the cat's room: a treat (eaten), a toy, or
+furniture (cat house, scratch post, scratch pad, cushion, cat tree, box, cat grass).
+The cat runs over and eats, swats, chases, scratches or naps on it for 2–4 seconds.
+Toys and furniture stay in the room for good. Between rewards the cat wanders,
+grooms, naps and plays with its toys. Everything is drawn in code (SwiftUI Canvas).
+
 ## Build and run
 Needs macOS 14 or newer and Xcode 16 or newer.
 
@@ -23,5 +30,5 @@ Needs macOS 14 or newer and Xcode 16 or newer.
 
 ## Roadmap
 - [x] Step 1: spelling game, speech, sounds, word history, total progress jar
-- [ ] Step 2: animated cat, treats, toys, houses, scratch pads
+- [x] Step 2: animated cat, treats, toys, houses, scratch pads
 - [ ] Step 3: app icon, settings, moving to another Mac

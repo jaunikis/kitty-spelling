@@ -11,7 +11,7 @@ struct KittySpellingApp: App {
                 .environment(store)
                 .environment(speaker)
         }
-        .defaultSize(width: 1280, height: 860)
+        .defaultSize(width: 1380, height: 860)
         .windowResizability(.contentMinSize)
     }
 }

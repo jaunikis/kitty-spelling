@@ -1,0 +1,382 @@
+import Foundation
+import CoreGraphics
+
+/// The cat's little world: where the cat is, what it is doing, and the
+/// items on the floor. Positions are fractions of the floor:
+/// x 0 = left … 1 = right, z 0 = back wall … 1 = front.
+///
+/// It is a plain class (not observed by SwiftUI). The room view calls
+/// `step(to:)` once per frame and then draws it.
+final class CatRoom {
+    enum Pose: Equatable {
+        case idle, walk, run, eat, bat, chase, cuddle, sleep, scratch, sniff, groom, happy
+    }
+
+    struct Item: Identifiable {
+        let id = UUID()
+        let reward: RewardItem
+        var x: Double
+        var z: Double
+        var height: Double = 0      // points above the floor while falling
+        var fallSpeed: Double = 0
+        var wobble: Double = 0      // 0…1, how much it wiggles right now
+        var scale: Double = 1
+        var fading = false
+        var opacity: Double = 1
+        var isFurniture: Bool { reward.kind == .furniture }
+    }
+
+    struct Particle: Identifiable {
+        let id = UUID()
+        var text: String
+        var x: Double          // points, room space
+        var y: Double
+        var vx: Double
+        var vy: Double
+        var age: Double = 0
+        var life: Double
+        var size: Double
+    }
+
+    private enum Activity {
+        case none
+        case going(item: UUID?, x: Double, z: Double, then: Pose, duration: Double)
+        case doing(item: UUID?, pose: Pose, until: Double)
+    }
+
+    // Cat state
+    private(set) var catX = 0.5
+    private(set) var catZ = 0.55
+    private(set) var facingRight = true
+    private(set) var pose: Pose = .idle
+    private(set) var poseStart: Double = 0
+    private(set) var jump: Double = 0
+
+    private(set) var items: [Item] = []
+    private(set) var particles: [Particle] = []
+    private(set) var time: Double = 0
+    var roomSize = CGSize(width: 400, height: 600)
+
+    private var activity: Activity = .none
+    private var lastStep: Date?
+    private var nextIdleChoice: Double = 3
+
+    /// Where furniture goes, in the order it is won.
+    private static let furnitureSpots: [(Double, Double)] = [
+        (0.15, 0.08), (0.85, 0.10), (0.50, 0.04), (0.32, 0.18), (0.70, 0.22), (0.08, 0.40), (0.92, 0.45),
+    ]
+
+    init(ownedItemIDs: [String]) {
+        var furnitureCount = 0
+        for (i, id) in ownedItemIDs.enumerated() {
+            guard let reward = RewardItem.byID(id) else { continue }
+            if reward.kind == .furniture {
+                let spot = Self.furnitureSpots[furnitureCount % Self.furnitureSpots.count]
+                furnitureCount += 1
+                items.append(Item(reward: reward, x: spot.0, z: spot.1))
+            } else {
+                // Toys lie around the floor in a stable, scattered pattern.
+                let fx = 0.12 + 0.76 * fract(Double(i) * 0.618_034 + 0.21)
+                let fz = 0.45 + 0.5 * fract(Double(i) * 0.414_214 + 0.37)
+                items.append(Item(reward: reward, x: fx, z: fz))
+            }
+        }
+    }
+
+    // MARK: - Rewards
+
+    /// A new reward drops from the sky; the cat runs over to it.
+    func give(_ reward: RewardItem) {
+        finishCurrent(interrupted: true)
+
+        var target: (Double, Double)
+        if reward.kind == .furniture {
+            let count = items.filter(\.isFurniture).count
+            target = Self.furnitureSpots[count % Self.furnitureSpots.count]
+            if items.contains(where: { $0.reward.id == reward.id }) {
+                // Already own it: just go and enjoy it.
+                if let existing = items.first(where: { $0.reward.id == reward.id }) {
+                    goPlay(with: existing, duration: .random(in: 2.5...3.5), running: true)
+                }
+                return
+            }
+        } else {
+            // Land somewhere not right on top of the cat.
+            var x = Double.random(in: 0.12...0.88)
+            if abs(x - catX) < 0.2 { x = catX > 0.5 ? x - 0.3 : x + 0.3 }
+            target = (min(max(x, 0.1), 0.9), Double.random(in: 0.55...0.9))
+        }
+
+        if reward.kind == .toy, let old = items.firstIndex(where: { $0.reward.id == reward.id }) {
+            // A toy the cat already has: bring that one back into play.
+            items[old].x = target.0
+            items[old].z = target.1
+            items[old].height = 260
+            items[old].fallSpeed = 0
+            goPlay(with: items[old], duration: .random(in: 2.5...3.5), running: true)
+            return
+        }
+
+        var item = Item(reward: reward, x: target.0, z: target.1)
+        item.height = 260
+        items.append(item)
+        sparkle(atX: target.0, z: target.1, text: "✨", count: 6)
+        goPlay(with: item, duration: .random(in: 2.5...3.5), running: true)
+    }
+
+    private func goPlay(with item: Item, duration: Double, running: Bool) {
+        let side: Double = catX < item.x ? -1 : 1
+        let standX = min(max(item.x + side * (item.isFurniture ? 0.02 : 0.1), 0.06), 0.94)
+        let standZ = item.isFurniture ? min(item.z + 0.12, 1) : item.z
+        let pose: Pose
+        switch item.reward.action {
+        case .eat: pose = .eat
+        case .bat: pose = .bat
+        case .chase: pose = .chase
+        case .cuddle: pose = .cuddle
+        case .sleep: pose = .sleep
+        case .scratch: pose = .scratch
+        case .sniff: pose = .sniff
+        }
+        activity = .going(item: item.id, x: standX, z: standZ, then: pose, duration: duration)
+        setPose(running ? .run : .walk)
+    }
+
+    // MARK: - Simulation
+
+    func step(to date: Date) {
+        let dt = lastStep.map { min(date.timeIntervalSince($0), 1.0 / 20) } ?? 0
+        lastStep = date
+        time += dt
+        guard dt > 0 else { return }
+
+        stepItems(dt)
+        stepParticles(dt)
+        stepCat(dt)
+    }
+
+    private func stepItems(_ dt: Double) {
+        for i in items.indices {
+            if items[i].height > 0 || items[i].fallSpeed != 0 {
+                items[i].fallSpeed -= 1400 * dt
+                items[i].height += items[i].fallSpeed * dt
+                if items[i].height <= 0 {
+                    items[i].height = 0
+                    if items[i].fallSpeed < -220 {
+                        items[i].fallSpeed = -items[i].fallSpeed * 0.35   // bounce
+                    } else {
+                        items[i].fallSpeed = 0
+                    }
+                }
+            }
+            items[i].wobble = max(0, items[i].wobble - dt * 1.5)
+            if items[i].fading {
+                items[i].opacity -= dt * 2.5
+            }
+        }
+        items.removeAll { $0.opacity <= 0 }
+    }
+
+    private func stepParticles(_ dt: Double) {
+        for i in particles.indices {
+            particles[i].age += dt
+            particles[i].x += particles[i].vx * dt
+            particles[i].y += particles[i].vy * dt
+        }
+        particles.removeAll { $0.age >= $0.life }
+    }
+
+    private func stepCat(_ dt: Double) {
+        let t = time - poseStart
+        jump = 0
+
+        switch activity {
+        case .none:
+            if pose != .idle && pose != .groom && pose != .sleep { setPose(.idle) }
+            if time >= nextIdleChoice { chooseIdle() }
+
+        case let .going(itemID, x, z, then, duration):
+            let speed = pose == .run ? 0.55 : 0.28
+            let dx = x - catX, dz = z - catZ
+            let dist = (dx * dx + dz * dz).squareRoot()
+            if abs(dx) > 0.005 { facingRight = dx > 0 }
+            if pose == .run { jump = abs(sin(t * 14)) * 6 }
+            if dist < 0.01 {
+                // Wait for a falling item to land before starting.
+                if let id = itemID, let it = item(id), it.height > 1 { break }
+                catX = x; catZ = z
+                if let id = itemID, let it = item(id) { facingRight = it.x >= catX }
+                if itemID == nil && then == .idle {
+                    activity = .none
+                    nextIdleChoice = time + .random(in: 2...5)
+                    setPose(.idle)
+                } else {
+                    activity = .doing(item: itemID, pose: then, until: time + duration)
+                    setPose(then)
+                }
+            } else {
+                let move = min(speed * dt, dist)
+                catX += dx / dist * move
+                catZ += dz / dist * move
+            }
+
+        case let .doing(itemID, doingPose, until):
+            animateAction(doingPose, itemID: itemID, t: t, dt: dt)
+            if time >= until { finishCurrent(interrupted: false) }
+        }
+    }
+
+    private func animateAction(_ pose: Pose, itemID: UUID?, t: Double, dt: Double) {
+        let index = itemID.flatMap { id in items.firstIndex { $0.id == id } }
+        switch pose {
+        case .eat:
+            if let i = index {
+                items[i].scale = max(0.25, 1 - t / 3.2)
+                if Int(t * 6) != Int((t - dt) * 6) {
+                    crumbs(atX: items[i].x, z: items[i].z)
+                }
+            }
+            if Int(t * 1.5) != Int((t - dt) * 1.5) { floatText("nom", size: 16) }
+        case .bat:
+            if let i = index { items[i].wobble = 1 }
+        case .chase:
+            jump = abs(sin(t * 9)) * 22
+            if let i = index {
+                // The toy scoots away; the cat pounces after it.
+                let dir: Double = facingRight ? 1 : -1
+                var nx = items[i].x + dir * dt * 0.18
+                if nx > 0.92 || nx < 0.08 {
+                    facingRight.toggle()
+                    nx = min(max(nx, 0.08), 0.92)
+                }
+                items[i].x = nx
+                items[i].wobble = 1
+                catX = nx - (facingRight ? 0.1 : -0.1)
+            }
+        case .cuddle, .sleep:
+            if Int(t * 1.2) != Int((t - dt) * 1.2) { floatText("z", size: 18) }
+        case .scratch:
+            if let i = index { items[i].wobble = 0.4 }
+        case .sniff:
+            if Int(t * 2) != Int((t - dt) * 2) { floatText("♪", size: 16) }
+        case .happy:
+            jump = abs(sin(t * 7)) * 30
+        default:
+            break
+        }
+    }
+
+    private func finishCurrent(interrupted: Bool) {
+        var itemID: UUID?
+        switch activity {
+        case .doing(let id, _, _): itemID = id
+        case .going(let id, _, _, _, _): itemID = id
+        case .none: break
+        }
+        activity = .none
+        nextIdleChoice = time + .random(in: 3...7)
+
+        guard let id = itemID, let i = items.firstIndex(where: { $0.id == id }) else {
+            // Wandering, grooming, napping or a happy hop just ended.
+            setPose(.idle)
+            return
+        }
+        items[i].wobble = 0
+        items[i].height = 0
+        items[i].fallSpeed = 0
+        if items[i].reward.kind == .treat {
+            items[i].fading = true
+            items[i].scale = 0.2
+        }
+        guard !interrupted else { return }
+        hearts()
+        if pose == .sleep || pose == .cuddle {
+            setPose(.idle)
+        } else {
+            // A little happy hop to finish.
+            setPose(.happy)
+            activity = .doing(item: nil, pose: .happy, until: time + 0.9)
+        }
+    }
+
+    /// What the cat does when nothing is happening.
+    private func chooseIdle() {
+        nextIdleChoice = time + .random(in: 4...9)
+        let roll = Double.random(in: 0..<1)
+        let owned = items.filter { !$0.fading && $0.reward.kind != .treat }
+        if roll < 0.35, let item = owned.randomElement() {
+            goPlay(with: item, duration: .random(in: 2...3.5), running: false)
+        } else if roll < 0.7 {
+            activity = .going(item: nil, x: .random(in: 0.1...0.9), z: .random(in: 0.4...0.95),
+                              then: .idle, duration: 0)
+            setPose(.walk)
+        } else if roll < 0.85 {
+            setPose(.groom)
+            activity = .doing(item: nil, pose: .groom, until: time + 2.5)
+        } else {
+            setPose(.sleep)
+            activity = .doing(item: nil, pose: .sleep, until: time + 4)
+        }
+    }
+
+    private func setPose(_ new: Pose) {
+        guard new != pose else { return }
+        pose = new
+        poseStart = time
+    }
+
+    private func item(_ id: UUID?) -> Item? {
+        guard let id else { return nil }
+        return items.first { $0.id == id }
+    }
+
+    // MARK: - Particles
+
+    /// Converts floor position to room points.
+    func point(x: Double, z: Double) -> CGPoint {
+        let floorTop = roomSize.height * 0.46
+        let floorBottom = roomSize.height - 24
+        return CGPoint(x: 30 + x * (roomSize.width - 60),
+                       y: floorTop + z * (floorBottom - floorTop))
+    }
+
+    static func depthScale(_ z: Double) -> Double { 0.7 + 0.35 * z }
+
+    private func catHead() -> CGPoint {
+        let p = point(x: catX, z: catZ)
+        return CGPoint(x: p.x + (facingRight ? 18 : -18), y: p.y - 110 * Self.depthScale(catZ) - jump)
+    }
+
+    private func floatText(_ text: String, size: Double) {
+        let h = catHead()
+        particles.append(Particle(text: text, x: h.x, y: h.y, vx: .random(in: -10...10), vy: -38,
+                                  life: 1.4, size: size))
+    }
+
+    private func hearts() {
+        let h = catHead()
+        for _ in 0..<4 {
+            particles.append(Particle(text: "❤️", x: h.x + .random(in: -20...20), y: h.y,
+                                      vx: .random(in: -30...30), vy: .random(in: -70 ... -40),
+                                      life: 1.3, size: .random(in: 14...22)))
+        }
+    }
+
+    private func crumbs(atX x: Double, z: Double) {
+        let p = point(x: x, z: z)
+        particles.append(Particle(text: "•", x: p.x + .random(in: -8...8), y: p.y - 14,
+                                  vx: .random(in: -40...40), vy: .random(in: -60 ... -20),
+                                  life: 0.5, size: 10))
+    }
+
+    private func sparkle(atX x: Double, z: Double, text: String, count: Int) {
+        let p = point(x: x, z: z)
+        for _ in 0..<count {
+            particles.append(Particle(text: text, x: p.x + .random(in: -30...30), y: p.y - 200,
+                                      vx: .random(in: -20...20), vy: .random(in: 40...90),
+                                      life: 1.0, size: .random(in: 12...20)))
+        }
+    }
+}
+
+private func fract(_ v: Double) -> Double { v - v.rounded(.down) }

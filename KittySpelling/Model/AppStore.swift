@@ -94,6 +94,20 @@ final class AppStore {
         save()
     }
 
+    // MARK: - Cat rewards
+
+    /// Chooses and saves the reward for one correct word.
+    func grantReward() -> RewardItem {
+        let item = RewardItem.pick(owned: Set(data.ownedItems))
+        if item.kind == .treat {
+            data.treatsEaten += 1
+        } else if !data.ownedItems.contains(item.id) {
+            data.ownedItems.append(item.id)
+        }
+        save()
+        return item
+    }
+
     func finishLesson() {
         data.lessonsCompleted += 1
         save()

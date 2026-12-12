@@ -38,6 +38,9 @@ struct SaveData: Codable {
     var totalCorrect: Int = 0
     var lessonsCompleted: Int = 0
     var lastLessonWords: [String] = []
+    /// Toys and furniture the cat owns (ids from `RewardItem`), oldest first.
+    var ownedItems: [String] = []
+    var treatsEaten: Int = 0
 
     init() {}
 
@@ -47,5 +50,7 @@ struct SaveData: Codable {
         totalCorrect = try c.decodeIfPresent(Int.self, forKey: .totalCorrect) ?? 0
         lessonsCompleted = try c.decodeIfPresent(Int.self, forKey: .lessonsCompleted) ?? 0
         lastLessonWords = try c.decodeIfPresent([String].self, forKey: .lastLessonWords) ?? []
+        ownedItems = try c.decodeIfPresent([String].self, forKey: .ownedItems) ?? []
+        treatsEaten = try c.decodeIfPresent(Int.self, forKey: .treatsEaten) ?? 0
     }
 }

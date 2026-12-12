@@ -12,7 +12,7 @@ struct ContentView: View {
     @State private var phase: Phase = .entry
     @State private var lessonWords: [String] = []
     @State private var lessonID = 0
-    @State private var happyTick = 0
+    @State private var reward: RewardEvent?
 
     var body: some View {
         HStack(spacing: 24) {
@@ -24,7 +24,7 @@ struct ContentView: View {
                                   onStart: startLesson)
                 case .quiz(let engine):
                     QuizView(engine: engine,
-                             onCorrect: { _ in happyTick += 1 },
+                             onCorrect: { _ in reward = RewardEvent(item: store.grantReward()) },
                              onFinish: { finished in
                                  store.finishLesson()
                                  withAnimation { phase = .done(finished) }
@@ -44,21 +44,16 @@ struct ContentView: View {
             sidePanel
         }
         .padding(28)
-        .frame(minWidth: 1100, minHeight: 760)
+        .frame(minWidth: 1180, minHeight: 760)
         .background(Theme.background.ignoresSafeArea())
     }
 
     private var sidePanel: some View {
-        VStack(spacing: 24) {
-            CatCornerView(happyTick: happyTick)
-                .frame(maxHeight: .infinity)
-            ProgressJarView(total: store.data.totalCorrect)
-        }
-        .padding(24)
-        .frame(width: 280)
-        .background(
-            RoundedRectangle(cornerRadius: 36, style: .continuous)
-                .fill(Color.white.opacity(0.6)))
+        CatPanelView(reward: reward,
+                     totalCorrect: store.data.totalCorrect,
+                     ownedItemIDs: store.data.ownedItems)
+            .frame(width: 420)
+            .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }
 
     private func startLesson() {
