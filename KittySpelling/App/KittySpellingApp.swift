@@ -21,7 +21,9 @@ struct KittySpellingApp: App {
         #if os(macOS)
         .defaultSize(width: 1380, height: 860)
         .windowResizability(.contentMinSize)
+        #endif
 
+        #if os(macOS)
         Settings {
             SettingsView()
                 .environment(store)
