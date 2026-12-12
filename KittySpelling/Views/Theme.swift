@@ -1,6 +1,24 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 enum Theme {
+    /// Everything is drawn a bit smaller on iPhone.
+    static let scale: CGFloat = {
+        #if os(iOS)
+        let phone = MainActor.assumeIsolated { UIDevice.current.userInterfaceIdiom == .phone }
+        return phone ? 0.6 : 1
+        #else
+        return 1
+        #endif
+    }()
+
+    static var isPhone: Bool { scale < 1 }
+
+    /// Scales a size for the current device.
+    static func s(_ v: CGFloat) -> CGFloat { v * scale }
+
     static let ink = Color(red: 0.20, green: 0.18, blue: 0.35)
     static let purple = Color(red: 0.55, green: 0.40, blue: 0.95)
     static let pink = Color(red: 1.00, green: 0.55, blue: 0.70)
@@ -15,7 +33,7 @@ enum Theme {
         startPoint: .topLeading, endPoint: .bottomTrailing)
 
     static func font(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        .system(size: size, weight: weight, design: .rounded)
+        .system(size: size * scale, weight: weight, design: .rounded)
     }
 }
 
@@ -27,10 +45,10 @@ struct BigButtonStyle: ButtonStyle {
         configuration.label
             .font(Theme.font(30))
             .foregroundStyle(.white)
-            .padding(.horizontal, 36)
-            .padding(.vertical, 16)
+            .padding(.horizontal, Theme.s(36))
+            .padding(.vertical, Theme.s(16))
             .background(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.s(24), style: .continuous)
                     .fill(color)
                     .shadow(color: color.opacity(0.4), radius: configuration.isPressed ? 2 : 8,
                             y: configuration.isPressed ? 1 : 5))
@@ -45,9 +63,9 @@ struct Card<Content: View>: View {
 
     var body: some View {
         content
-            .padding(32)
+            .padding(Theme.s(32))
             .background(
-                RoundedRectangle(cornerRadius: 36, style: .continuous)
+                RoundedRectangle(cornerRadius: Theme.s(36), style: .continuous)
                     .fill(Theme.card)
                     .shadow(color: .black.opacity(0.08), radius: 18, y: 8))
     }

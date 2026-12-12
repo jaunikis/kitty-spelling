@@ -1,5 +1,7 @@
-import AppKit
 import SwiftUI
+
+#if os(macOS)
+import AppKit
 
 /// A big one-line text box with every Mac typing helper turned off
 /// (no autocorrect, no spell check, no word suggestions), so the
@@ -130,3 +132,77 @@ extension NSFont {
         return NSFont(descriptor: descriptor, size: pointSize) ?? self
     }
 }
+
+#else
+import UIKit
+
+/// iPad / iPhone version: a big one-line text box with autocorrect,
+/// spell check, capitals and word suggestions all turned off. It keeps
+/// the keyboard up so the child can always type straight away.
+struct SpellingField: UIViewRepresentable {
+    @Binding var text: String
+    var fontSize: CGFloat = 56
+    var isEnabled: Bool = true
+    var focusToken: Int = 0
+    var onSubmit: () -> Void
+    var onType: () -> Void = {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextField {
+        let field = UITextField()
+        field.delegate = context.coordinator
+        field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
+        let base = UIFont.systemFont(ofSize: fontSize, weight: .bold)
+        field.font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: fontSize) } ?? base
+        field.textAlignment = .center
+        field.textColor = UIColor(red: 0.20, green: 0.18, blue: 0.35, alpha: 1)
+        field.tintColor = .systemPurple
+        field.autocorrectionType = .no
+        field.spellCheckingType = .no
+        field.autocapitalizationType = .none
+        field.smartQuotesType = .no
+        field.smartDashesType = .no
+        field.smartInsertDeleteType = .no
+        field.inlinePredictionType = .no
+        field.returnKeyType = .done
+        field.keyboardType = .asciiCapable
+        field.adjustsFontSizeToFitWidth = true
+        field.minimumFontSize = fontSize * 0.4
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        field.text = text
+        DispatchQueue.main.async { field.becomeFirstResponder() }
+        return field
+    }
+
+    func updateUIView(_ field: UITextField, context: Context) {
+        context.coordinator.parent = self
+        if field.text != text { field.text = text }
+        field.isEnabled = isEnabled
+        if context.coordinator.lastFocusToken != focusToken {
+            context.coordinator.lastFocusToken = focusToken
+            DispatchQueue.main.async { field.becomeFirstResponder() }
+        }
+    }
+
+    final class Coordinator: NSObject, UITextFieldDelegate {
+        var parent: SpellingField
+        var lastFocusToken: Int
+
+        init(_ parent: SpellingField) {
+            self.parent = parent
+            self.lastFocusToken = parent.focusToken
+        }
+
+        @objc func changed(_ field: UITextField) {
+            parent.text = field.text ?? ""
+            parent.onType()
+        }
+
+        func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+            parent.onSubmit()
+            return false   // keep the keyboard up
+        }
+    }
+}
+#endif

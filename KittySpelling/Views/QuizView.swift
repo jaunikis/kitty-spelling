@@ -26,7 +26,7 @@ struct QuizView: View {
 
     var body: some View {
         Card {
-            VStack(spacing: 28) {
+            VStack(spacing: Theme.s(28)) {
                 progressHeader
                 Spacer(minLength: 0)
                 switch feedback {
@@ -48,7 +48,7 @@ struct QuizView: View {
     // MARK: - Pieces
 
     private var progressHeader: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: Theme.s(10)) {
             Text("Word \(min(engine.doneCount + 1, engine.totalWords)) of \(engine.totalWords)")
                 .font(Theme.font(28, .heavy))
                 .foregroundStyle(Theme.ink.opacity(0.7))
@@ -62,8 +62,8 @@ struct QuizView: View {
                         .animation(.spring(response: 0.5, dampingFraction: 0.7), value: fraction)
                 }
             }
-            .frame(height: 22)
-            .frame(maxWidth: 600)
+            .frame(height: Theme.s(22))
+            .frame(maxWidth: Theme.s(600))
         }
     }
 
@@ -73,18 +73,18 @@ struct QuizView: View {
     }
 
     private var askView: some View {
-        VStack(spacing: 32) {
+        VStack(spacing: Theme.s(32)) {
             Button(action: sayCurrent) {
                 ZStack {
                     Circle()
                         .fill(Theme.purple.opacity(0.15))
-                        .frame(width: 150, height: 150)
+                        .frame(width: Theme.s(150), height: Theme.s(150))
                         .scaleEffect(speaker.isSpeaking ? 1.15 : 1)
                         .animation(speaker.isSpeaking
                                    ? .easeInOut(duration: 0.5).repeatForever(autoreverses: true)
                                    : .default, value: speaker.isSpeaking)
                     Image(systemName: "speaker.wave.3.fill")
-                        .font(.system(size: 64, weight: .bold))
+                        .font(.system(size: Theme.s(64), weight: .bold))
                         .foregroundStyle(Theme.purple)
                 }
             }
@@ -100,14 +100,14 @@ struct QuizView: View {
                 .font(Theme.font(28, .semibold))
                 .foregroundStyle(Theme.ink.opacity(0.6))
 
-            SpellingField(text: $typed, fontSize: 64, focusToken: focusToken, onSubmit: submit)
-                .frame(height: 104)
+            SpellingField(text: $typed, fontSize: Theme.s(64), focusToken: focusToken, onSubmit: submit)
+                .frame(height: Theme.s(104))
                 .background(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
                         .fill(Color.white)
-                        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
                             .stroke(Theme.purple.opacity(0.5), lineWidth: 5)))
-                .frame(maxWidth: 640)
+                .frame(maxWidth: Theme.s(640))
 
             Button("Check ✓", action: submit)
                 .buttonStyle(BigButtonStyle(color: typed.isEmpty ? .gray : Theme.green))
@@ -116,7 +116,7 @@ struct QuizView: View {
     }
 
     private func correctView(_ word: String) -> some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Theme.s(18)) {
             Text(praise)
                 .font(Theme.font(40, .heavy))
                 .foregroundStyle(Theme.gold)
@@ -126,14 +126,14 @@ struct QuizView: View {
                 .minimumScaleFactor(0.3)
                 .lineLimit(1)
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 70))
+                .font(.system(size: Theme.s(70)))
                 .foregroundStyle(Theme.green)
         }
         .transition(.scale(scale: 0.5).combined(with: .opacity))
     }
 
     private func wrongView(word: String, typed: String) -> some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Theme.s(18)) {
             Text("Oops! Not quite.")
                 .font(Theme.font(40, .heavy))
                 .foregroundStyle(Theme.red)

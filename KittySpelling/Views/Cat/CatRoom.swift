@@ -387,9 +387,15 @@ final class CatRoom {
 
     static func depthScale(_ z: Double) -> Double { 0.7 + 0.35 * z }
 
+    /// Size of things at depth z, shrunk to fit small rooms (iPhone).
+    func scale(atDepth z: Double) -> Double {
+        let fit = min(Double(roomSize.height) / 620, Double(roomSize.width) / 420)
+        return Self.depthScale(z) * min(1, max(0.45, fit))
+    }
+
     private func catHead() -> CGPoint {
         let p = point(x: catX, z: catZ)
-        return CGPoint(x: p.x + (facingRight ? 18 : -18), y: p.y - 110 * Self.depthScale(catZ) - jump)
+        return CGPoint(x: p.x + (facingRight ? 18 : -18), y: p.y - 110 * scale(atDepth: catZ) - jump)
     }
 
     private func floatText(_ text: String, size: Double) {

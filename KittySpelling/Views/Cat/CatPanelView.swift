@@ -21,32 +21,35 @@ struct CatPanelView: View {
     @State private var levelUpShown: Int?
 
     var body: some View {
-        ZStack(alignment: .top) {
-            if let room {
-                CatRoomView(room: room)
-            }
+        GeometryReader { geo in
+            let wallHeight = geo.size.height * 0.46
+            ZStack(alignment: .top) {
+                if let room {
+                    CatRoomView(room: room)
+                }
 
-            levelBadge
-                .padding(.top, 16)
-                .padding(.leading, 16)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                levelBadge
+                    .padding(.top, Theme.s(16))
+                    .padding(.leading, Theme.s(16))
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
 
-            ProgressJarView(total: totalCorrect)
-                .scaleEffect(0.72, anchor: .topTrailing)
-                .padding(.top, 14)
-                .padding(.trailing, 16)
-                .frame(maxWidth: .infinity, alignment: .topTrailing)
+                ProgressJarView(total: totalCorrect)
+                    .scaleEffect(min(0.72, wallHeight * 0.9 / 290), anchor: .topTrailing)
+                    .padding(.top, Theme.s(14))
+                    .padding(.trailing, Theme.s(16))
+                    .frame(maxWidth: .infinity, alignment: .topTrailing)
 
-            if let banner {
-                Text("\(bannerText(banner.item))")
-                    .font(Theme.font(24, .heavy))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 10)
-                    .background(Capsule().fill(Theme.purple).shadow(radius: 6, y: 3))
-                    .padding(.top, 236)
-                    .transition(.scale.combined(with: .opacity))
-                    .id(banner.id)
+                if let banner {
+                    Text("\(bannerText(banner.item))")
+                        .font(Theme.font(24, .heavy))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, Theme.s(20))
+                        .padding(.vertical, Theme.s(10))
+                        .background(Capsule().fill(Theme.purple).shadow(radius: 6, y: 3))
+                        .padding(.top, wallHeight - Theme.s(30))
+                        .transition(.scale.combined(with: .opacity))
+                        .id(banner.id)
+                }
             }
         }
         .overlay {

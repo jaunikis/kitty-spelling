@@ -13,7 +13,7 @@ struct WordEntryView: View {
 
     var body: some View {
         Card {
-            VStack(spacing: 24) {
+            VStack(spacing: Theme.s(24)) {
                 Text("New lesson")
                     .font(Theme.font(52, .heavy))
                     .foregroundStyle(Theme.ink)
@@ -21,14 +21,14 @@ struct WordEntryView: View {
                     .font(Theme.font(26, .semibold))
                     .foregroundStyle(Theme.ink.opacity(0.6))
 
-                SpellingField(text: $typed, fontSize: 48, focusToken: focusToken, onSubmit: addWord)
-                    .frame(height: 84)
+                SpellingField(text: $typed, fontSize: Theme.s(48), focusToken: focusToken, onSubmit: addWord)
+                    .frame(height: Theme.s(84))
                     .background(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: Theme.s(22), style: .continuous)
                             .fill(Color.white)
-                            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                            .overlay(RoundedRectangle(cornerRadius: Theme.s(22), style: .continuous)
                                 .stroke(Theme.purple.opacity(0.5), lineWidth: 4)))
-                    .frame(maxWidth: 620)
+                    .frame(maxWidth: Theme.s(620))
 
                 if let message {
                     Text(message)
@@ -38,7 +38,7 @@ struct WordEntryView: View {
                 }
 
                 if !suggestions.isEmpty {
-                    HStack(spacing: 12) {
+                    HStack(spacing: Theme.s(12)) {
                         Text("Did you mean")
                             .font(Theme.font(22, .semibold))
                             .foregroundStyle(Theme.ink.opacity(0.6))
@@ -62,7 +62,7 @@ struct WordEntryView: View {
                         .foregroundStyle(Theme.ink.opacity(0.6))
                 }
 
-                HStack(spacing: 20) {
+                HStack(spacing: Theme.s(20)) {
                     if words.isEmpty && !lastLessonWords.isEmpty {
                         Button("Use last lesson's words") {
                             words = lastLessonWords
@@ -87,7 +87,7 @@ struct WordEntryView: View {
     private var wordChips: some View {
         FlowLayout(spacing: 12) {
             ForEach(words, id: \.self) { word in
-                HStack(spacing: 8) {
+                HStack(spacing: Theme.s(8)) {
                     Text(word)
                         .font(Theme.font(28, .bold))
                     Button {
@@ -95,7 +95,7 @@ struct WordEntryView: View {
                         focusToken += 1
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 22))
+                            .font(.system(size: Theme.s(22)))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(Theme.ink.opacity(0.4))
@@ -108,7 +108,7 @@ struct WordEntryView: View {
             }
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.7), value: words)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: Theme.s(760))
     }
 
     private func addWord() {

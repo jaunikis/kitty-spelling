@@ -7,6 +7,9 @@ struct KittySpellingApp: App {
 
     init() {
         Prefs.register()
+        #if os(iOS)
+        Sounds.setUpAudioSession()
+        #endif
     }
 
     var body: some Scene {
@@ -15,6 +18,7 @@ struct KittySpellingApp: App {
                 .environment(store)
                 .environment(speaker)
         }
+        #if os(macOS)
         .defaultSize(width: 1380, height: 860)
         .windowResizability(.contentMinSize)
 
@@ -23,5 +27,6 @@ struct KittySpellingApp: App {
                 .environment(store)
                 .environment(speaker)
         }
+        #endif
     }
 }

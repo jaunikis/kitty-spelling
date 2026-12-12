@@ -67,7 +67,8 @@ private struct RoomPainter {
             row += 1
         }
         // Window with sky
-        let win = CGRect(x: 26, y: 34, width: min(140, size.width * 0.36), height: 110)
+        let win = CGRect(x: 26, y: min(34, floorTop * 0.18), width: min(140, size.width * 0.36),
+                         height: min(110, floorTop * 0.55))
         ctx.fill(Path(roundedRect: win.insetBy(dx: -8, dy: -8), cornerRadius: 14),
                  with: .color(Color(red: 0.98, green: 0.98, blue: 1.0)))
         ctx.fill(Path(roundedRect: win, cornerRadius: 8), with: .linearGradient(
@@ -116,7 +117,7 @@ private struct RoomPainter {
 
     private func drawItem(_ item: CatRoom.Item, _ ctx: inout GraphicsContext) {
         let base = room.point(x: item.x, z: item.z)
-        let s = CatRoom.depthScale(item.z) * item.scale
+        let s = room.scale(atDepth: item.z) * item.scale
         var c = ctx
         c.opacity = item.opacity
         // Shadow
@@ -204,7 +205,7 @@ private struct RoomPainter {
 
     private func drawCat(_ ctx: inout GraphicsContext) {
         let base = room.point(x: room.catX, z: room.catZ)
-        let s = CatRoom.depthScale(room.catZ)
+        let s = room.scale(atDepth: room.catZ)
         // Shadow stays on the floor when jumping
         let shadow = 76 * s * max(0.5, 1 - room.jump / 60)
         ctx.fill(Path(ellipseIn: CGRect(x: base.x - shadow / 2, y: base.y - 6 * s, width: shadow, height: 12 * s)),

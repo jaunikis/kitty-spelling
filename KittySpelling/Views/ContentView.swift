@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppStore.self) private var store
+    @Environment(Speaker.self) private var speaker
 
     private enum Phase {
         case entry
@@ -14,62 +15,108 @@ struct ContentView: View {
     @State private var lessonID = 0
     @State private var reward: RewardEvent?
 
-    var body: some View {
-        HStack(spacing: 24) {
-            Group {
-                switch phase {
-                case .entry:
-                    WordEntryView(words: $lessonWords,
-                                  lastLessonWords: store.data.lastLessonWords,
-                                  onStart: startLesson)
-                case .quiz(let engine):
-                    QuizView(engine: engine,
-                             onCorrect: { _ in
-                                 let filledJar = store.data.totalCorrect % AppStore.jarSize == 0
-                                 reward = RewardEvent(item: store.grantReward(),
-                                                      levelUp: filledJar ? store.catLevel : nil)
-                             },
-                             onFinish: { finished in
-                                 store.finishLesson()
-                                 withAnimation { phase = .done(finished) }
-                             })
-                    .id(lessonID)
-                case .done(let engine):
-                    LessonDoneView(engine: engine,
-                                   onNewLesson: {
-                                       lessonWords = []
-                                       withAnimation { phase = .entry }
-                                   },
-                                   onSameWords: startLesson)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .topLeading) {
-                // Settings, reachable from every screen.
-                SettingsLink {
-                    Image(systemName: "gearshape.fill")
-                        .font(.system(size: 24))
-                        .padding(18)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(Theme.ink.opacity(0.35))
-                .help("Settings (⌘,)")
-            }
+    @State private var showSettings = false
 
-            sidePanel
+    var body: some View {
+        GeometryReader { geo in
+            let wide = geo.size.width > geo.size.height * 1.15 && geo.size.width > 900
+            let gap = Theme.s(24)
+            Group {
+                if wide {
+                    // Mac, and iPad held sideways: game on the left, cat on the right.
+                    HStack(spacing: gap) {
+                        game
+                        catPanel
+                            .frame(width: min(420, geo.size.width * 0.36))
+                    }
+                } else {
+                    // iPhone, and iPad held upright: cat room on top, game below.
+                    VStack(spacing: Theme.s(16)) {
+                        catPanel
+                            .frame(height: max(200, geo.size.height * (Theme.isPhone ? 0.30 : 0.38)))
+                        game
+                    }
+                }
+            }
+            .padding(Theme.isPhone ? 10 : 28)
         }
-        .padding(28)
+        #if os(macOS)
         .frame(minWidth: 1180, minHeight: 760)
+        #endif
         .background(Theme.background.ignoresSafeArea())
+        #if os(iOS)
+        .sheet(isPresented: $showSettings) {
+            NavigationStack {
+                SettingsView()
+                    .environment(store)
+                    .environment(speaker)
+                    .navigationTitle("Settings")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showSettings = false }
+                        }
+                    }
+            }
+        }
+        #endif
     }
 
-    private var sidePanel: some View {
+    private var game: some View {
+        Group {
+            switch phase {
+            case .entry:
+                WordEntryView(words: $lessonWords,
+                              lastLessonWords: store.data.lastLessonWords,
+                              onStart: startLesson)
+            case .quiz(let engine):
+                QuizView(engine: engine,
+                         onCorrect: { _ in
+                             let filledJar = store.data.totalCorrect % AppStore.jarSize == 0
+                             reward = RewardEvent(item: store.grantReward(),
+                                                  levelUp: filledJar ? store.catLevel : nil)
+                         },
+                         onFinish: { finished in
+                             store.finishLesson()
+                             withAnimation { phase = .done(finished) }
+                         })
+                .id(lessonID)
+            case .done(let engine):
+                LessonDoneView(engine: engine,
+                               onNewLesson: {
+                                   lessonWords = []
+                                   withAnimation { phase = .entry }
+                               },
+                               onSameWords: startLesson)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) { settingsButton }
+    }
+
+    /// Settings, reachable from every screen.
+    @ViewBuilder private var settingsButton: some View {
+        let gear = Image(systemName: "gearshape.fill")
+            .font(.system(size: Theme.s(24) + (Theme.isPhone ? 6 : 0)))
+            .padding(Theme.isPhone ? 10 : 18)
+            .contentShape(Rectangle())
+        #if os(macOS)
+        SettingsLink { gear }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.ink.opacity(0.35))
+            .help("Settings (⌘,)")
+        #else
+        Button { showSettings = true } label: { gear }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.ink.opacity(0.35))
+        #endif
+    }
+
+    private var catPanel: some View {
         CatPanelView(reward: reward,
                      totalCorrect: store.data.totalCorrect,
                      ownedItemIDs: store.data.ownedItems,
                      level: store.catLevel)
-            .frame(width: 420)
             .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }
 

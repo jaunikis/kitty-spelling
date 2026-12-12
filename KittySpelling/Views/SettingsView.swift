@@ -12,7 +12,9 @@ struct SettingsView: View {
             WordListSettings()
                 .tabItem { Label("Words", systemImage: "list.bullet") }
         }
+        #if os(macOS)
         .frame(width: 560, height: 480)
+        #endif
     }
 }
 
@@ -98,6 +100,7 @@ private struct WordListSettings: View {
                     .textFieldStyle(.roundedBorder)
                     .frame(width: 150)
             }
+            #if os(macOS)
             Table(words) {
                 TableColumn("Word", value: \.text)
                 TableColumn("Asked") { Text("\($0.timesAsked)") }.width(50)
@@ -116,6 +119,25 @@ private struct WordListSettings: View {
                     .help("Remove this word from the saved list")
                 }.width(30)
             }
+            #else
+            List {
+                ForEach(words) { record in
+                    HStack {
+                        Text(record.text).font(.headline)
+                        Spacer()
+                        Text("asked \(record.timesAsked) · right \(record.timesCorrect) · ")
+                            .foregroundStyle(.secondary)
+                        + Text("missed \(record.timesMissed)")
+                            .foregroundStyle(record.timesMissed > 0 ? Color.red : Color.secondary)
+                    }
+                    .font(.callout)
+                }
+                .onDelete { offsets in
+                    for i in offsets { store.deleteWord(words[i].text) }
+                }
+            }
+            .listStyle(.plain)
+            #endif
         }
         .padding()
     }

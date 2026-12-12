@@ -28,11 +28,20 @@ grooms, naps and plays with its toys. Everything is drawn in code (SwiftUI Canva
 - **Words:** every saved word with how often it was asked, right and missed; remove words.
 
 ## Build and run
-Needs macOS 14 or newer and Xcode 16 or newer.
+Runs on Mac (macOS 14+), iPad and iPhone (iOS 17+). Needs Xcode 16 or newer.
 
 1. `git clone https://github.com/jaunikis/kitty-spelling.git`
 2. Open `KittySpelling.xcodeproj` in Xcode.
-3. Press **⌘R**.
+3. Pick where to run it in the bar at the top of Xcode: **My Mac**, an iPad/iPhone simulator,
+   or a real iPad/iPhone plugged in with a cable.
+4. Press **⌘R**.
+
+For a real iPad/iPhone the first time: in Xcode select the project ▸ target *KittySpelling* ▸
+**Signing & Capabilities** ▸ Team ▸ add your Apple ID. On the device, allow the developer in
+Settings ▸ General ▸ VPN & Device Management, and turn on Developer Mode if asked.
+With a free Apple ID the app has to be re-installed from Xcode every 7 days.
+
+Each device keeps its own words and cat.
 
 ## Roadmap
 - [x] Step 1: spelling game, speech, sounds, word history, total progress jar
