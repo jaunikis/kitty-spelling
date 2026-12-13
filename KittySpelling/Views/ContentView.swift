@@ -33,7 +33,7 @@ struct ContentView: View {
                     // iPhone, and iPad held upright: cat room on top, game below.
                     VStack(spacing: Theme.s(16)) {
                         catPanel
-                            .frame(height: max(220, geo.size.height * (Theme.isPhone ? 0.40 : 0.38)))
+                            .frame(height: max(Theme.isPhone ? 170 : 220, geo.size.height * (Theme.isPhone ? 0.40 : 0.38)))
                         game
                     }
                 }
@@ -90,7 +90,7 @@ struct ContentView: View {
                                onSameWords: startLesson)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Theme.isPhone ? .top : .center)
         .overlay(alignment: .topLeading) { settingsButton }
     }
 

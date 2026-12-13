@@ -14,12 +14,19 @@ struct WordEntryView: View {
     var body: some View {
         Card {
             VStack(spacing: Theme.s(24)) {
-                Text("New lesson")
-                    .font(Theme.font(52, .heavy))
-                    .foregroundStyle(Theme.ink)
-                Text("Type a word and press Enter ⏎")
-                    .font(Theme.font(26, .semibold))
-                    .foregroundStyle(Theme.ink.opacity(0.6))
+                if Theme.isPhone {
+                    // Keep the typing box at the top, above the iPhone keyboard.
+                    Text("Type a word, then tap Done")
+                        .font(Theme.font(30, .semibold))
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                } else {
+                    Text("New lesson")
+                        .font(Theme.font(52, .heavy))
+                        .foregroundStyle(Theme.ink)
+                    Text("Type a word and press Enter ⏎")
+                        .font(Theme.font(26, .semibold))
+                        .foregroundStyle(Theme.ink.opacity(0.6))
+                }
 
                 SpellingField(text: $typed, fontSize: Theme.s(48), focusToken: focusToken, onSubmit: addWord)
                     .frame(height: Theme.s(84))

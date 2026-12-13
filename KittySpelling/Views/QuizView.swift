@@ -28,7 +28,7 @@ struct QuizView: View {
         Card {
             VStack(spacing: Theme.s(28)) {
                 progressHeader
-                Spacer(minLength: 0)
+                if !Theme.isPhone { Spacer(minLength: 0) }
                 switch feedback {
                 case .none: askView
                 case .correct(let word): correctView(word)
@@ -74,45 +74,67 @@ struct QuizView: View {
 
     private var askView: some View {
         VStack(spacing: Theme.s(32)) {
-            Button(action: sayCurrent) {
-                ZStack {
-                    Circle()
-                        .fill(Theme.purple.opacity(0.15))
-                        .frame(width: Theme.s(150), height: Theme.s(150))
-                        .scaleEffect(speaker.isSpeaking ? 1.15 : 1)
-                        .animation(speaker.isSpeaking
-                                   ? .easeInOut(duration: 0.5).repeatForever(autoreverses: true)
-                                   : .default, value: speaker.isSpeaking)
-                    Image(systemName: "speaker.wave.3.fill")
-                        .font(.system(size: Theme.s(64), weight: .bold))
-                        .foregroundStyle(Theme.purple)
+            if Theme.isPhone {
+                // iPhone: the keyboard takes half the screen, so the typing box
+                // goes right at the top with the buttons just below it.
+                answerField
+                HStack(spacing: 10) {
+                    sayAgainButton
+                    checkButton
                 }
+            } else {
+                speakerButton
+                sayAgainButton
+                Text("Listen and type the word")
+                    .font(Theme.font(28, .semibold))
+                    .foregroundStyle(Theme.ink.opacity(0.6))
+                answerField
+                checkButton
             }
-            .buttonStyle(.plain)
-            .help("Hear the word again")
-
-            Button(action: sayCurrent) {
-                Label("Say it again", systemImage: "arrow.counterclockwise")
-            }
-            .buttonStyle(BigButtonStyle(color: Theme.pink))
-
-            Text("Listen and type the word")
-                .font(Theme.font(28, .semibold))
-                .foregroundStyle(Theme.ink.opacity(0.6))
-
-            SpellingField(text: $typed, fontSize: Theme.s(64), focusToken: focusToken, onSubmit: submit)
-                .frame(height: Theme.s(104))
-                .background(
-                    RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
-                        .fill(Color.white)
-                        .overlay(RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
-                            .stroke(Theme.purple.opacity(0.5), lineWidth: 5)))
-                .frame(maxWidth: Theme.s(640))
-
-            Button("Check ✓", action: submit)
-                .buttonStyle(BigButtonStyle(color: typed.isEmpty ? .gray : Theme.green))
-                .disabled(typed.isEmpty)
         }
+    }
+
+    private var speakerButton: some View {
+        Button(action: sayCurrent) {
+            ZStack {
+                Circle()
+                    .fill(Theme.purple.opacity(0.15))
+                    .frame(width: Theme.s(150), height: Theme.s(150))
+                    .scaleEffect(speaker.isSpeaking ? 1.15 : 1)
+                    .animation(speaker.isSpeaking
+                               ? .easeInOut(duration: 0.5).repeatForever(autoreverses: true)
+                               : .default, value: speaker.isSpeaking)
+                Image(systemName: "speaker.wave.3.fill")
+                    .font(.system(size: Theme.s(64), weight: .bold))
+                    .foregroundStyle(Theme.purple)
+            }
+        }
+        .buttonStyle(.plain)
+        .help("Hear the word again")
+    }
+
+    private var sayAgainButton: some View {
+        Button(action: sayCurrent) {
+            Label("Say it again", systemImage: "arrow.counterclockwise")
+        }
+        .buttonStyle(BigButtonStyle(color: Theme.pink))
+    }
+
+    private var answerField: some View {
+        SpellingField(text: $typed, fontSize: Theme.s(64), focusToken: focusToken, onSubmit: submit)
+            .frame(height: Theme.s(104))
+            .background(
+                RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
+                    .fill(Color.white)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.s(26), style: .continuous)
+                        .stroke(Theme.purple.opacity(0.5), lineWidth: 5)))
+            .frame(maxWidth: Theme.s(640))
+    }
+
+    private var checkButton: some View {
+        Button("Check ✓", action: submit)
+            .buttonStyle(BigButtonStyle(color: typed.isEmpty ? .gray : Theme.green))
+            .disabled(typed.isEmpty)
     }
 
     private func correctView(_ word: String) -> some View {
