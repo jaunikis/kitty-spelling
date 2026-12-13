@@ -12,7 +12,7 @@ struct CatRoomView: View {
             if case .emoji(let e) = item.look { return e }
             return nil
         }
-        list += ["✨", "❤️", "🎉", "⭐️", "🎊", "💖", "nom", "z", "♪", "•", "♥"]
+        list += ["🫳", "✨", "❤️", "🎉", "⭐️", "🎊", "💖", "nom", "z", "♪", "•", "♥"]
         return Array(Set(list)).sorted()
     }()
 
@@ -34,6 +34,10 @@ struct CatRoomView: View {
                         .tag(g)
                 }
             }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture(coordinateSpace: .local) { location in
+            if room.isOnCat(location) { room.pet() }
         }
     }
 }
@@ -247,5 +251,11 @@ private struct RoomPainter {
         c.scaleBy(x: room.facingRight ? s : -s, y: s)
         CatPainter(pose: room.pose, t: room.time - room.poseStart, time: room.time,
                    palette: room.palette).paint(&c)
+        if room.pose == .petted {
+            // A hand stroking the cat's head.
+            let t = room.time - room.poseStart
+            let hand = CGPoint(x: base.x + sin(t * 6) * 22 * s, y: base.y - room.jump - 150 * s - abs(cos(t * 6)) * 6 * s)
+            ctx.drawGlyph("🫳", size: 54 * s, at: hand)
+        }
     }
 }

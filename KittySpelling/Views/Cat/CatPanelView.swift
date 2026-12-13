@@ -29,24 +29,28 @@ struct CatPanelView: View {
                 }
 
                 levelBadge
+                    .allowsHitTesting(false)
                     .padding(.top, Theme.s(16))
                     .padding(.leading, Theme.s(16))
                     .frame(maxWidth: .infinity, alignment: .topLeading)
 
                 ProgressJarView(total: totalCorrect)
-                    .scaleEffect(min(0.72, wallHeight * 0.9 / 290), anchor: .topTrailing)
+                    .allowsHitTesting(false)
+                    // On iPhone the jar may reach down over the floor a little, so it stays readable.
+                    .scaleEffect(min(0.72, wallHeight * (Theme.isPhone ? 1.25 : 0.9) / 290), anchor: .topTrailing)
                     .padding(.top, Theme.s(14))
                     .padding(.trailing, Theme.s(16))
                     .frame(maxWidth: .infinity, alignment: .topTrailing)
 
                 if let banner {
                     Text("\(bannerText(banner.item))")
-                        .font(Theme.font(24, .heavy))
+                        .font(Theme.font(Theme.isPhone ? 34 : 24, .heavy))
                         .foregroundStyle(.white)
                         .padding(.horizontal, Theme.s(20))
                         .padding(.vertical, Theme.s(10))
                         .background(Capsule().fill(Theme.purple).shadow(radius: 6, y: 3))
                         .padding(.top, wallHeight - Theme.s(30))
+                        .allowsHitTesting(false)
                         .transition(.scale.combined(with: .opacity))
                         .id(banner.id)
                 }
@@ -108,7 +112,7 @@ struct CatPanelView: View {
             Image(systemName: "pawprint.fill")
             Text("Level \(shown)")
         }
-        .font(Theme.font(22, .heavy))
+        .font(Theme.font(Theme.isPhone ? 32 : 22, .heavy))
         .foregroundStyle(.white)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

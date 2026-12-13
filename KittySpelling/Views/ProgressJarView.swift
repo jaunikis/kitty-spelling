@@ -13,6 +13,12 @@ struct ProgressJarView: View {
     private var inJar: Int { total % Self.jarSize }
     private var fill: Double { Double(inJar) / Double(Self.jarSize) }
 
+    /// The jar's own text sizes. The whole jar is shrunk to fit the wall,
+    /// so on iPhone the words are drawn extra large to stay readable.
+    private func jarFont(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+        .system(size: size * (Theme.isPhone ? 1.6 : 1), weight: weight, design: .rounded)
+    }
+
     private static let ranks = ["Kitten Speller", "Curious Cat", "Clever Cat", "Spelling Tiger",
                                 "Word Lion", "Super Speller", "Spelling Champion", "Word Wizard",
                                 "Grand Master Speller"]
@@ -22,7 +28,7 @@ struct ProgressJarView: View {
     var body: some View {
         VStack(spacing: 10) {
             Text(rank)
-                .font(Theme.font(22, .heavy))
+                .font(jarFont(22, .heavy))
                 .foregroundStyle(Theme.purple)
 
             ZStack {
@@ -41,12 +47,12 @@ struct ProgressJarView: View {
                     .stroke(Theme.ink.opacity(0.35), lineWidth: 5)
                 VStack(spacing: 0) {
                     Text("\(total)")
-                        .font(Theme.font(44, .heavy))
+                        .font(jarFont(44, .heavy))
                         .foregroundStyle(Theme.ink)
                         .contentTransition(.numericText())
                         .scaleEffect(bump ? 1.3 : 1)
                     Text("words right")
-                        .font(Theme.font(15, .bold))
+                        .font(jarFont(15, .bold))
                         .foregroundStyle(Theme.ink.opacity(0.7))
                 }
                 .offset(y: 18)
@@ -54,7 +60,7 @@ struct ProgressJarView: View {
             .frame(width: 150, height: 190)
 
             Text("\(Self.jarSize - inJar) more to fill the jar!")
-                .font(Theme.font(17, .semibold))
+                .font(jarFont(17, .semibold))
                 .foregroundStyle(Theme.ink.opacity(0.6))
 
             if fullJars > 0 { shelf }
@@ -82,7 +88,7 @@ struct ProgressJarView: View {
             }
             if fullJars > 8 {
                 Text("×\(fullJars)")
-                    .font(Theme.font(18, .heavy))
+                    .font(jarFont(18, .heavy))
                     .foregroundStyle(Theme.ink)
             }
         }

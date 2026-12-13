@@ -9,7 +9,7 @@ import CoreGraphics
 /// `step(to:)` once per frame and then draws it.
 final class CatRoom {
     enum Pose: Equatable {
-        case idle, walk, run, eat, bat, chase, cuddle, sleep, scratch, sniff, groom, happy
+        case idle, walk, run, eat, bat, chase, cuddle, sleep, scratch, sniff, groom, happy, petted
     }
 
     struct Item: Identifiable {
@@ -117,6 +117,33 @@ final class CatRoom {
         activity = .doing(item: nil, pose: .happy, until: time + 2.5)
         Sounds.lessonDone()
         Meow.say("Meow meow meow!")
+    }
+
+    // MARK: - Petting
+
+    /// True if a tap/click at this point (room coordinates) is on the cat.
+    func isOnCat(_ p: CGPoint) -> Bool {
+        let base = point(x: catX, z: catZ)
+        let s = scale(atDepth: catZ)
+        let box = CGRect(x: base.x - 62 * s, y: base.y - 150 * s - jump, width: 124 * s, height: 155 * s)
+        return box.insetBy(dx: -10, dy: -10).contains(p)
+    }
+
+    /// The child pets the cat: it leans into the hand, purrs and shows hearts.
+    /// If it is busy with a new reward it just purrs and keeps going.
+    func pet() {
+        hearts()
+        Sounds.purr()
+        var busyWithReward = false
+        switch activity {
+        case .doing(let id, _, _), .going(let id, _, _, _, _): busyWithReward = id != nil
+        case .none: break
+        }
+        guard !busyWithReward else { return }
+        Meow.say(["Mrrr!", "Prrr meow!", "Mew!"].randomElement()!)
+        activity = .doing(item: nil, pose: .petted, until: time + 2.2)
+        pose = .petted
+        poseStart = time
     }
 
     // MARK: - Rewards
@@ -305,6 +332,8 @@ final class CatRoom {
             if Int(t * 2) != Int((t - dt) * 2) { floatText("♪", size: 16) }
         case .happy:
             jump = abs(sin(t * 7)) * 30
+        case .petted:
+            if Int(t * 1.5) != Int((t - dt) * 1.5) { floatText("❤️", size: 18) }
         default:
             break
         }
@@ -390,7 +419,9 @@ final class CatRoom {
     /// Size of things at depth z, shrunk to fit small rooms (iPhone).
     func scale(atDepth z: Double) -> Double {
         let fit = min(Double(roomSize.height) / 620, Double(roomSize.width) / 420)
-        return Self.depthScale(z) * min(1, max(0.45, fit))
+        // On iPhone keep the cat and toys big even though the room is small.
+        let smallest = Theme.isPhone ? 0.75 : 0.45
+        return Self.depthScale(z) * min(1, max(smallest, Theme.isPhone ? fit * 1.4 : fit))
     }
 
     private func catHead() -> CGPoint {

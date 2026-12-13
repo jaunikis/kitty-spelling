@@ -127,6 +127,11 @@ struct CatPainter {
         h.translateBy(x: 4, y: headY)
         if pose == .eat || pose == .sniff { h.rotate(by: .degrees(10)) }
         if pose == .idle { h.rotate(by: .degrees(sin(time * 0.7) * 4)) }
+        if pose == .petted {
+            // Leans into the hand, rubbing side to side.
+            h.translateBy(x: 0, y: 4)
+            h.rotate(by: .degrees(sin(t * 6) * 9))
+        }
 
         // Ears
         for side in [-1.0, 1.0] {
@@ -197,7 +202,7 @@ struct CatPainter {
     }
 
     private func drawEyes(_ h: inout GraphicsContext, sleeping: Bool) {
-        let closedHappy = pose == .happy || pose == .groom || pose == .eat
+        let closedHappy = pose == .happy || pose == .groom || pose == .eat || pose == .petted
         let blink = blinkAmount
         for x in [-17.0, 17.0] {
             if sleeping {

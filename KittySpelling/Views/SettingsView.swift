@@ -5,6 +5,8 @@ import SwiftUI
 struct SettingsView: View {
     var body: some View {
         TabView {
+            HowToPlay()
+                .tabItem { Label("How to play", systemImage: "questionmark.circle.fill") }
             VoiceSettings()
                 .tabItem { Label("Voice", systemImage: "speaker.wave.2.fill") }
             SoundSettings()
@@ -13,7 +15,7 @@ struct SettingsView: View {
                 .tabItem { Label("Words", systemImage: "list.bullet") }
         }
         #if os(macOS)
-        .frame(width: 560, height: 480)
+        .frame(width: 600, height: 560)
         #endif
     }
 }
@@ -140,5 +142,61 @@ private struct WordListSettings: View {
             #endif
         }
         .padding()
+    }
+}
+
+private struct HowToPlay: View {
+    private struct Topic: Identifiable {
+        let id = UUID()
+        let icon: String
+        let title: String
+        let text: String
+    }
+
+    private let topics: [Topic] = [
+        .init(icon: "✏️", title: "1. Type the words",
+              text: "Type the words you want to practise, one at a time, and press Enter (Return on iPad/iPhone) after each. Words that are spelled wrong are not accepted, and the app suggests the right spelling to tap. Tap the little ✕ to remove a word. \"Use last lesson's words\" brings back the previous list. When the list is ready, press Start (or press Enter on an empty box)."),
+        .init(icon: "🔊", title: "2. Listen and spell",
+              text: "The app reads one word at a time, in random order. Type it and press Enter or Check. Need to hear it again? Press the big speaker or \"Say it again\", or press Enter with the box empty. You can start typing straight away; the box is always ready."),
+        .init(icon: "✅", title: "Right!",
+              text: "A happy sound plays and the word is shown big and green. A word spelled right is done for this lesson."),
+        .init(icon: "❌", title: "Not quite",
+              text: "A different sound plays, and the correct spelling is shown and read out slowly. That word comes back at the end of the lesson until it is spelled right. Press OK to go on."),
+        .init(icon: "🔁", title: "Review words",
+              text: "At the end of each lesson a few earlier words are quietly added: one tricky word (spelled wrong before) and the rest picked at random. How many is set under Sounds & Cat."),
+        .init(icon: "🐱", title: "Your cat",
+              text: "Every right word gives the cat a present that drops into its room: a treat to eat, a toy to play with, or furniture like a cat house, scratch post or cushion. Toys and furniture stay in the room. When nothing is happening the cat wanders, naps, grooms and plays by itself."),
+        .init(icon: "🫳", title: "Pet the cat",
+              text: "Click or tap the cat to pet it. It leans into your hand, purrs and shows hearts."),
+        .init(icon: "⭐️", title: "Star jar and cat levels",
+              text: "Every right word adds a star to the jar on the wall, and the number counts every word you have ever spelled right. When the jar holds 50 stars it goes on the shelf, the cat levels up, gets a new coat colour, and the room is cleared for a fresh start. The badge shows your cat's level."),
+        .init(icon: "🏁", title: "End of the lesson",
+              text: "You see how many words were right first time and which ones were tricky. Practise the same words again or start a new lesson."),
+        .init(icon: "⚙️", title: "Settings",
+              text: "The gear opens Settings: choose the voice and how fast it speaks, turn sounds and the cat's meow on or off, set the number of review words, and see every word ever practised (with how often it was right or missed)."),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("How to play Kitty Spelling")
+                    .font(.system(size: 24, weight: .heavy, design: .rounded))
+                ForEach(topics) { topic in
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(topic.icon).font(.system(size: 28))
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(topic.title)
+                                .font(.system(size: 17, weight: .bold, design: .rounded))
+                            Text(topic.text)
+                                .font(.system(size: 15, design: .rounded))
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 }
