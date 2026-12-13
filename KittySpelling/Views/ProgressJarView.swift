@@ -16,7 +16,7 @@ struct ProgressJarView: View {
     /// The jar's own text sizes. The whole jar is shrunk to fit the wall,
     /// so on iPhone the words are drawn extra large to stay readable.
     private func jarFont(_ size: CGFloat, _ weight: Font.Weight) -> Font {
-        .system(size: size * (Theme.isPhone ? 1.6 : 1), weight: weight, design: .rounded)
+        .system(size: size * (Theme.isPhone ? 1.35 : 1), weight: weight, design: .rounded)
     }
 
     private static let ranks = ["Kitten Speller", "Curious Cat", "Clever Cat", "Spelling Tiger",

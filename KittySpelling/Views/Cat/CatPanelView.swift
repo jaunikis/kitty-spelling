@@ -37,7 +37,7 @@ struct CatPanelView: View {
                 ProgressJarView(total: totalCorrect)
                     .allowsHitTesting(false)
                     // On iPhone the jar may reach down over the floor a little, so it stays readable.
-                    .scaleEffect(min(0.72, wallHeight * (Theme.isPhone ? 1.25 : 0.9) / 290), anchor: .topTrailing)
+                    .scaleEffect(min(0.72, wallHeight * (Theme.isPhone ? 1.05 : 0.9) / 290), anchor: .topTrailing)
                     .padding(.top, Theme.s(14))
                     .padding(.trailing, Theme.s(16))
                     .frame(maxWidth: .infinity, alignment: .topTrailing)
