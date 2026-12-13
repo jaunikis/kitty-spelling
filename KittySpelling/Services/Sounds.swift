@@ -29,23 +29,31 @@ enum Sounds {
         sound.volume = volume
         sound.play()
         #else
-        guard let url = Bundle.main.url(forResource: "kitty-" + name, withExtension: "wav"),
-              let player = try? AVAudioPlayer(contentsOf: url) else { return }
-        player.volume = volume
-        player.play()
-        playing.append(player)
-        playing.removeAll { !$0.isPlaying && $0 !== player }
+        // Audio work happens off the main thread so the screen never stutters.
+        audioQueue.async {
+            guard let url = Bundle.main.url(forResource: "kitty-" + name, withExtension: "wav"),
+                  let player = try? AVAudioPlayer(contentsOf: url) else { return }
+            player.volume = volume
+            player.play()
+            playing.append(player)
+            playing.removeAll { !$0.isPlaying && $0 !== player }
+        }
         #endif
     }
 
     #if !os(macOS)
-    /// Players must be kept alive while they play.
+    private static let audioQueue = DispatchQueue(label: "KittySpelling.sounds", qos: .userInitiated)
+
+    /// Players must be kept alive while they play. Only touched on `audioQueue`.
     private static var playing: [AVAudioPlayer] = []
 
     /// Play sounds and speech even when the silent switch is on.
+    /// Done on the audio queue: activating the session can take a moment.
     static func setUpAudioSession() {
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
+        audioQueue.async {
+            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers])
+            try? AVAudioSession.sharedInstance().setActive(true)
+        }
     }
     #endif
 }
