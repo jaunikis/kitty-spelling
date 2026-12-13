@@ -15,6 +15,11 @@ final class AppStore {
     @ObservationIgnored private let fileURL: URL
 
     static var defaultFileURL: URL {
+        #if DEBUG
+        if Demo.isOn {
+            return FileManager.default.temporaryDirectory.appendingPathComponent("kitty-demo.json")
+        }
+        #endif
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("KittySpelling", isDirectory: true)
             .appendingPathComponent("progress.json")
@@ -22,7 +27,7 @@ final class AppStore {
 
     init(fileURL: URL = AppStore.defaultFileURL) {
         self.fileURL = fileURL
-        if let raw = try? Data(contentsOf: fileURL) {
+        if !Demo.isOn, let raw = try? Data(contentsOf: fileURL) {
             let decoder = JSONDecoder()
             decoder.dateDecodingStrategy = .iso8601
             if let loaded = try? decoder.decode(SaveData.self, from: raw) {
@@ -34,6 +39,9 @@ final class AppStore {
             try? FileManager.default.copyItem(at: fileURL, to: backup)
         }
         data = SaveData()
+        #if DEBUG
+        if Demo.isOn { data = Demo.sampleData() }
+        #endif
     }
 
     func save() {
@@ -133,6 +141,25 @@ final class AppStore {
         save()
     }
 
+    // MARK: - Back up / restore
+
+    /// Everything (words, star jar, cat) as a JSON file.
+    func exportData() -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return (try? encoder.encode(data)) ?? Data()
+    }
+
+    /// Replaces all progress with a backup file. Throws if the file isn't a Kitty Spelling backup.
+    func importData(_ raw: Data) throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        data = try decoder.decode(SaveData.self, from: raw)
+        save()
+        NotificationCenter.default.post(name: .kittyProgressRestored, object: nil)
+    }
+
     func deleteWord(_ word: String) {
         let key = WordRecord.key(for: word)
         data.words.removeAll { $0.id == key }
@@ -143,4 +170,9 @@ final class AppStore {
         let key = WordRecord.key(for: word)
         return data.words.firstIndex { $0.id == key }
     }
+}
+
+extension Notification.Name {
+    /// Posted after a backup was restored, so the cat room can rebuild itself.
+    static let kittyProgressRestored = Notification.Name("kittyProgressRestored")
 }

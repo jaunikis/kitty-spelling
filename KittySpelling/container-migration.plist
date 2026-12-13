@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Mac only: the first time the sandboxed app starts, macOS moves the
+	     progress saved by older (non-sandboxed) versions into the app's container. -->
+	<key>Move</key>
+	<array>
+		<string>${ApplicationSupport}/KittySpelling</string>
+	</array>
+</dict>
+</plist>

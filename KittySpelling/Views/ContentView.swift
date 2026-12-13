@@ -44,6 +44,7 @@ struct ContentView: View {
         .frame(minWidth: 1180, minHeight: 760)
         #endif
         .background(Theme.background.ignoresSafeArea())
+        .onAppear(perform: setUpDemo)
         #if os(iOS)
         .sheet(isPresented: $showSettings) {
             NavigationStack {
@@ -118,6 +119,24 @@ struct ContentView: View {
                      ownedItemIDs: store.data.ownedItems,
                      level: store.catLevel)
             .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
+    }
+
+    /// Screenshot mode only (see `Demo`).
+    private func setUpDemo() {
+        guard Demo.isOn, let screen = Demo.screen else { return }
+        lessonWords = Demo.lessonWords
+        switch screen {
+        case "quiz":
+            startLesson()
+        case "done":
+            var engine = QuizEngine(lessonWords: Demo.lessonWords, reviewWords: ["rhythm", "island"])
+            while let word = engine.current {
+                _ = engine.submit(word == "necessary" && engine.missedWords.isEmpty ? "neccesary" : word)
+            }
+            phase = .done(engine)
+        default:
+            break
+        }
     }
 
     private func startLesson() {

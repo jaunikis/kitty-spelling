@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The Settings window (Kitty Spelling ▸ Settings…, or ⌘,).
 struct SettingsView: View {
@@ -13,6 +14,8 @@ struct SettingsView: View {
                 .tabItem { Label("Sounds & Cat", systemImage: "pawprint.fill") }
             WordListSettings()
                 .tabItem { Label("Words", systemImage: "list.bullet") }
+            BackupSettings()
+                .tabItem { Label("Backup", systemImage: "externaldrive.fill") }
         }
         #if os(macOS)
         .frame(width: 600, height: 560)
@@ -175,7 +178,7 @@ private struct HowToPlay: View {
         .init(icon: "🏁", title: "End of the lesson",
               text: "You see how many words were right first time and which ones were tricky. Practise the same words again or start a new lesson."),
         .init(icon: "⚙️", title: "Settings",
-              text: "The gear opens Settings: choose the voice and how fast it speaks, turn sounds and the cat's meow on or off, set the number of review words, and see every word ever practised (with how often it was right or missed)."),
+              text: "The gear opens Settings: choose the voice and how fast it speaks, turn sounds and the cat's meow on or off, set the number of review words, see every word ever practised (with how often it was right or missed), and save or restore a backup of all progress (to move it to another Mac, iPad or iPhone)."),
     ]
 
     var body: some View {
@@ -200,5 +203,93 @@ private struct HowToPlay: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Save all progress to a file, or load it back (to move to another Mac,
+/// iPad or iPhone, or to keep a safe copy).
+private struct BackupSettings: View {
+    @Environment(AppStore.self) private var store
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var pendingRestore: Data?
+    @State private var message: String?
+
+    var body: some View {
+        Form {
+            Section {
+                Text("Save every word, the star jar and the cat (level, toys and furniture) to one file. Open that file on another Mac, iPad or iPhone to carry on there.")
+                    .foregroundStyle(.secondary)
+                Button {
+                    exporting = true
+                } label: {
+                    Label("Save a backup…", systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    importing = true
+                } label: {
+                    Label("Restore from a backup…", systemImage: "square.and.arrow.down")
+                }
+            }
+            if let message {
+                Section { Text(message) }
+            }
+        }
+        .formStyle(.grouped)
+        .fileExporter(isPresented: $exporting,
+                      document: ProgressDocument(data: store.exportData()),
+                      contentType: .json,
+                      defaultFilename: "KittySpelling-backup") { result in
+            if case .failure(let error) = result { message = "Could not save: \(error.localizedDescription)" }
+            else { message = "Backup saved." }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            switch result {
+            case .success(let url):
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                if let data = try? Data(contentsOf: url) {
+                    pendingRestore = data
+                } else {
+                    message = "Could not read that file."
+                }
+            case .failure(let error):
+                message = "Could not open: \(error.localizedDescription)"
+            }
+        }
+        .alert("Replace all progress?", isPresented: Binding(
+            get: { pendingRestore != nil },
+            set: { if !$0 { pendingRestore = nil } })
+        ) {
+            Button("Replace", role: .destructive) {
+                if let data = pendingRestore {
+                    do {
+                        try store.importData(data)
+                        message = "Progress restored: \(store.data.words.count) words, \(store.data.totalCorrect) stars, cat level \(store.catLevel)."
+                    } catch {
+                        message = "That file isn't a Kitty Spelling backup."
+                    }
+                }
+                pendingRestore = nil
+            }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: {
+            Text("The words, star jar and cat on this device will be replaced by the ones in the backup.")
+        }
+    }
+}
+
+struct ProgressDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.json] }
+    var data: Data
+
+    init(data: Data) { self.data = data }
+
+    init(configuration: ReadConfiguration) throws {
+        data = configuration.file.regularFileContents ?? Data()
+    }
+
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: data)
     }
 }

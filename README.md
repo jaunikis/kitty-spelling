@@ -41,7 +41,12 @@ For a real iPad/iPhone the first time: in Xcode select the project ▸ target *K
 Settings ▸ General ▸ VPN & Device Management, and turn on Developer Mode if asked.
 With a free Apple ID the app has to be re-installed from Xcode every 7 days.
 
-Each device keeps its own words and cat.
+Each device keeps its own words and cat. To move progress, use **Settings ▸ Backup**.
+
+## App Store
+Store texts, privacy label answers and checklist: [`AppStore/listing.md`](AppStore/listing.md).
+Privacy policy: [`PRIVACY.md`](PRIVACY.md).
+Screenshots: run with launch arguments `-demoData -demoScreen entry|quiz|done` for sample content.
 
 ## Roadmap
 - [x] Step 1: spelling game, speech, sounds, word history, total progress jar

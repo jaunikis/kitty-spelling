@@ -79,6 +79,12 @@ struct CatPanelView: View {
         .onAppear {
             if room == nil { room = CatRoom(ownedItemIDs: ownedItemIDs, level: level) }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .kittyProgressRestored)) { _ in
+            // A backup was restored: show that cat, level and room.
+            DispatchQueue.main.async {
+                room = CatRoom(ownedItemIDs: ownedItemIDs, level: level)
+            }
+        }
         .onChange(of: reward) { _, event in
             guard let event else { return }
             var rewardDelay = 0.7
