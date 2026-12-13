@@ -27,6 +27,11 @@ struct CatPainter {
         if pose == .scratch {
             g.rotate(by: .degrees(-6))
         }
+        if pose == .held {
+            // Dangling when picked up: swing gently, stretch a bit.
+            g.rotate(by: .degrees(sin(time * 4) * 7))
+            g.scaleBy(x: 0.95, y: 1.08)
+        }
 
         drawTail(&g, sleeping: sleeping)
         drawBody(&g)
@@ -41,7 +46,7 @@ struct CatPainter {
     // MARK: - Parts
 
     private func drawTail(_ c: inout GraphicsContext, sleeping: Bool) {
-        let speed: Double = pose == .happy || pose == .chase || pose == .bat ? 9 : 2.2
+        let speed: Double = pose == .happy || pose == .chase || pose == .bat || pose == .held ? 9 : 2.2
         let sway = sin(time * speed) * (sleeping ? 4 : 14)
         let tail = Path { p in
             p.move(to: CGPoint(x: -26, y: -20))
@@ -105,6 +110,10 @@ struct CatPainter {
         case .sleep, .cuddle:
             left = CGPoint(x: -10, y: -4)
             right = CGPoint(x: 10, y: -4)
+        case .held:
+            let swing = sin(time * 6) * 3
+            left = CGPoint(x: -14, y: 2 + swing)
+            right = CGPoint(x: 14, y: 2 - swing)
         default:
             break
         }

@@ -3,6 +3,7 @@ import SwiftUI
 /// Draws the cat's room every frame.
 struct CatRoomView: View {
     let room: CatRoom
+    @State private var dragging = false
 
     /// Every emoji and little word the room can show. They are drawn once
     /// as Canvas symbols and then reused every frame, which is far cheaper
@@ -39,6 +40,21 @@ struct CatRoomView: View {
         .onTapGesture(coordinateSpace: .local) { location in
             if room.isOnCat(location) { room.pet() }
         }
+        .gesture(
+            // Drag the cat, its toys, treats and furniture around.
+            DragGesture(minimumDistance: 6, coordinateSpace: .local)
+                .onChanged { value in
+                    if !dragging {
+                        dragging = true
+                        room.beginDrag(at: value.startLocation)
+                    }
+                    room.drag(to: value.location)
+                }
+                .onEnded { _ in
+                    dragging = false
+                    room.endDrag()
+                }
+        )
     }
 }
 

@@ -168,6 +168,8 @@ private struct HowToPlay: View {
               text: "Every right word gives the cat a present that drops into its room: a treat to eat, a toy to play with, or furniture like a cat house, scratch post or cushion. Toys and furniture stay in the room. When nothing is happening the cat wanders, naps, grooms and plays by itself."),
         .init(icon: "🫳", title: "Pet the cat",
               text: "Click or tap the cat to pet it. It leans into your hand, purrs and shows hearts."),
+        .init(icon: "✋", title: "Move things around",
+              text: "Drag the cat to pick it up and carry it anywhere in the room. Drag toys, treats and furniture too. Drop a toy or treat on the cat and it plays with it or eats it straight away."),
         .init(icon: "⭐️", title: "Star jar and cat levels",
               text: "Every right word adds a star to the jar on the wall, and the number counts every word you have ever spelled right. When the jar holds 50 stars it goes on the shelf, the cat levels up, gets a new coat colour, and the room is cleared for a fresh start. The badge shows your cat's level."),
         .init(icon: "🏁", title: "End of the lesson",

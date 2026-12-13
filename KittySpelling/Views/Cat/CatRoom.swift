@@ -9,7 +9,7 @@ import CoreGraphics
 /// `step(to:)` once per frame and then draws it.
 final class CatRoom {
     enum Pose: Equatable {
-        case idle, walk, run, eat, bat, chase, cuddle, sleep, scratch, sniff, groom, happy, petted
+        case idle, walk, run, eat, bat, chase, cuddle, sleep, scratch, sniff, groom, happy, petted, held
     }
 
     struct Item: Identifiable {
@@ -119,6 +119,113 @@ final class CatRoom {
         Meow.say("Meow meow meow!")
     }
 
+    // MARK: - Dragging
+
+    private enum Grab { case cat, item(UUID) }
+    private var grab: Grab?
+    /// Where the finger is relative to the grabbed thing's base, so it doesn't jump.
+    private var grabOffset = CGSize.zero
+
+    /// Floor position (x, z) for a point in the room, kept inside the floor.
+    func floorPosition(for p: CGPoint) -> (x: Double, z: Double) {
+        let floorTop = Double(roomSize.height) * 0.46
+        let floorBottom = Double(roomSize.height) - 24
+        let x = (Double(p.x) - 30) / max(1, Double(roomSize.width) - 60)
+        let z = (Double(p.y) - floorTop) / max(1, floorBottom - floorTop)
+        return (min(max(x, 0.04), 0.96), min(max(z, 0.02), 1))
+    }
+
+    /// Starts a drag if the finger/mouse is on the cat or on an item.
+    /// Returns false if there is nothing there.
+    @discardableResult
+    func beginDrag(at p: CGPoint) -> Bool {
+        if isOnCat(p) {
+            stopActivityQuietly()
+            grab = .cat
+            let base = point(x: catX, z: catZ)
+            grabOffset = CGSize(width: base.x - p.x, height: base.y - p.y)
+            setPose(.held)
+            Meow.say(["Mew?", "Mrrp!"].randomElement()!)
+            return true
+        }
+        // Front-most item under the finger.
+        for item in items.sorted(by: { $0.z > $1.z }) where !item.fading {
+            let base = point(x: item.x, z: item.z)
+            let s = scale(atDepth: item.z)
+            let w = (item.isFurniture ? 115 : 52) * s
+            let h = (item.isFurniture ? 135 : 52) * s
+            let box = CGRect(x: base.x - w / 2, y: base.y - item.height - h, width: w, height: h)
+            if box.insetBy(dx: -8, dy: -8).contains(p) {
+                if case .going(let id, _, _, _, _) = activity, id == item.id { stopActivityQuietly() }
+                if case .doing(let id, _, _) = activity, id == item.id { stopActivityQuietly() }
+                grab = .item(item.id)
+                grabOffset = CGSize(width: base.x - p.x, height: base.y - p.y)
+                Sounds.pop()
+                return true
+            }
+        }
+        return false
+    }
+
+    func drag(to p: CGPoint) {
+        guard let grab else { return }
+        let target = CGPoint(x: p.x + grabOffset.width, y: p.y + grabOffset.height)
+        let pos = floorPosition(for: target)
+        switch grab {
+        case .cat:
+            if abs(pos.x - catX) > 0.003 { facingRight = pos.x > catX }
+            catX = pos.x
+            catZ = pos.z
+        case .item(let id):
+            guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+            items[i].x = pos.x
+            items[i].z = pos.z
+            items[i].height = 22
+            items[i].fallSpeed = 0
+            items[i].wobble = 0.5
+            // The cat watches its toy.
+            if case .none = activity { facingRight = pos.x > catX }
+        }
+    }
+
+    func endDrag() {
+        guard let grab else { return }
+        self.grab = nil
+        switch grab {
+        case .cat:
+            setPose(.happy)
+            activity = .doing(item: nil, pose: .happy, until: time + 0.6)
+            Sounds.land()
+        case .item(let id):
+            guard let i = items.firstIndex(where: { $0.id == id }) else { return }
+            items[i].fallSpeed = -1   // let it drop the last bit
+            let itemPoint = point(x: items[i].x, z: items[i].z)
+            let catPoint = point(x: catX, z: catZ)
+            let distance = hypot(itemPoint.x - catPoint.x, itemPoint.y - catPoint.y)
+            if distance < 90 * scale(atDepth: catZ) {
+                // Dropped on the cat: it plays with it (or eats it) right away.
+                goPlay(with: items[i], duration: .random(in: 2.5...3.5), running: false)
+            }
+        }
+    }
+
+    private var isDraggingCat: Bool {
+        if case .cat = grab { return true }
+        return false
+    }
+
+    private func isGrabbed(_ id: UUID) -> Bool {
+        if case .item(let g) = grab { return g == id }
+        return false
+    }
+
+    /// Stops what the cat is doing without eating or tidying anything.
+    private func stopActivityQuietly() {
+        for i in items.indices { items[i].wobble = 0 }
+        activity = .none
+        nextIdleChoice = time + .random(in: 3...6)
+    }
+
     // MARK: - Petting
 
     /// True if a tap/click at this point (room coordinates) is on the cat.
@@ -222,6 +329,7 @@ final class CatRoom {
 
     private func stepItems(_ dt: Double) {
         for i in items.indices {
+            if isGrabbed(items[i].id) { continue }
             if items[i].height > 0 || items[i].fallSpeed != 0 {
                 items[i].fallSpeed -= 1400 * dt
                 items[i].height += items[i].fallSpeed * dt
@@ -255,11 +363,20 @@ final class CatRoom {
     private func stepCat(_ dt: Double) {
         let t = time - poseStart
         jump = 0
+        if isDraggingCat {
+            jump = 26 + sin(t * 5) * 3   // lifted up, dangling
+            return
+        }
 
         switch activity {
         case .none:
             if pose != .idle && pose != .groom && pose != .sleep { setPose(.idle) }
-            if time >= nextIdleChoice { chooseIdle() }
+            if let treat = items.first(where: { $0.reward.kind == .treat && !$0.fading && $0.height == 0 }) {
+                // A treat left on the floor (e.g. the cat was carried away): go eat it.
+                goPlay(with: treat, duration: .random(in: 2.5...3.5), running: false)
+            } else if time >= nextIdleChoice {
+                chooseIdle()
+            }
 
         case let .going(itemID, x, z, then, duration):
             let speed = pose == .run ? 0.55 : 0.28
